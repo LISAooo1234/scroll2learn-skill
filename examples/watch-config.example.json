@@ -1,0 +1,18 @@
+{
+  "enabled": false,
+  "timezone": "Asia/Shanghai",
+  "schedule": null,
+  "sources": [
+    {"platform": "douyin", "kind": "likes", "account_label": "replace-with-your-account"},
+    {"platform": "douyin", "kind": "favorites", "account_label": "replace-with-your-account"},
+    {"platform": "douyin", "kind": "followed-authors", "account_label": "replace-with-your-account"},
+    {"platform": "xiaohongshu", "kind": "author", "account_label": "replace-with-your-account", "author_url": null}
+  ],
+  "notification": {
+    "channel": "current-chat",
+    "notify_when_no_learning_items": false,
+    "notify_source_errors": false,
+    "feishu_recipient": null,
+    "feishu_identity": null
+  }
+}

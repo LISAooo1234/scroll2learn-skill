@@ -1,0 +1,93 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="500" viewBox="0 0 1200 500" role="img" aria-labelledby="title desc">
+  <title id="title">从分享，到讲懂</title>
+  <desc id="desc">用手机收下视频和图文，读取真实口播或正文，有疑点再核对画面，将作者的思路和例子整理为能够追问的知识。原创流程插画。</desc>
+  <defs>
+    <style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#283F4B}.ink{stroke:#283F4B;stroke-linecap:round;stroke-linejoin:round}.fine{stroke:#B8C5C8;stroke-linecap:round;stroke-linejoin:round}</style>
+    <marker id="arrow" markerWidth="8" markerHeight="8" refX="6" refY="4" orient="auto"><path d="M1 1L6 4L1 7" fill="none" stroke="#8CA3AC" stroke-width="1.2"/></marker>
+  </defs>
+  <rect width="1200" height="500" fill="#FAF8F2"/>
+  <text x="55" y="58" font-size="28" font-weight="500">从分享，到讲懂</text>
+  <path d="M54 79H1145" class="fine" fill="none" stroke-width="1"/>
+
+  <!-- A saved piece of content, represented as a phone and a gathered page. -->
+  <g transform="translate(78 115)">
+    <path d="M15 4H121Q136 4 136 21V253Q136 269 120 269H15Q0 269 0 253V21Q0 4 15 4Z" fill="#E8EFF0" class="ink" stroke-width="2.2"/>
+    <rect x="10" y="17" width="116" height="233" rx="7" fill="#FFFDFC" class="ink" stroke-width="1.5"/>
+    <path d="M49 11H87" class="ink" stroke-width="3"/>
+    <path d="M50 260H86" class="ink" stroke-width="2.3"/>
+    <rect x="23" y="39" width="90" height="80" rx="3" fill="#D7E4E8"/>
+    <path d="M33 98L53 73L70 92L86 65L105 98" fill="none" stroke="#9AB2BE" stroke-width="1.4"/>
+    <circle cx="67" cy="80" r="19" fill="#FAF8F2"/>
+    <path d="M62 70L77 80L62 90Z" fill="#B96D52"/>
+    <path d="M24 141H107M24 153H99M24 165H108M24 181H81" class="fine" fill="none" stroke-width="2"/>
+    <path d="M27 204H70M27 216H84" class="fine" fill="none" stroke-width="1.5"/>
+    <path d="M96 199V231L104 224L112 231V199Z" fill="#B96D52"/>
+    <path d="M147 85L228 84L239 94V214L147 215Z" fill="#F0EEE6" class="fine" stroke-width="1.4"/>
+    <path d="M140 76H222L233 88V205H140Z" fill="#FFFDFC" class="ink" stroke-width="1.5"/>
+    <path d="M222 76V88H233" fill="#D7E4E8" class="ink" stroke-width="1.2"/>
+    <path d="M154 102H214M154 113H206M154 124H216" class="fine" fill="none" stroke-width="1.5"/>
+    <path d="M158 158L175 144L197 164L214 144" fill="none" stroke="#6F94A6" stroke-width="1.4"/>
+    <g fill="#D7E4E8" stroke="#6F94A6" stroke-width="1.3"><circle cx="158" cy="158" r="4"/><circle cx="175" cy="144" r="4"/><circle cx="197" cy="164" r="4"/><circle cx="214" cy="144" r="4"/></g>
+    <path d="M154 184H209" class="fine" fill="none" stroke-width="1.4"/>
+    <path d="M154 70V58Q154 49 161 49Q168 49 168 58V83Q168 89 163 89Q158 89 158 83V60" fill="none" stroke="#8CA3AC" stroke-width="2"/>
+    <path d="M-8 278H245" class="fine" fill="none" stroke-width="1.2"/>
+  </g>
+
+  <!-- The reading layer has two actual media forms, not generic dashboard cards. -->
+  <path d="M329 248C366 248 372 189 419 189" fill="none" stroke="#8CA3AC" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M329 248C366 248 382 302 419 302" fill="none" stroke="#8CA3AC" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <g transform="translate(441 134)">
+    <path d="M7 35L25 35L39 22V84L25 70H7Z" fill="#D7E4E8" class="ink" stroke-width="1.6"/>
+    <path d="M46 38Q61 52 46 67" fill="none" class="fine" stroke-width="1.6"/>
+    <g stroke="#6F94A6" stroke-width="3" stroke-linecap="round">
+      <path d="M79 42V64M90 25V82M101 15V91M112 34V72M123 45V61M134 27V81M145 17V89M156 37V70M167 46V60"/>
+    </g>
+    <path d="M76 105H174" class="fine" fill="none" stroke-width="1"/>
+    <text x="121" y="133" text-anchor="middle" font-size="22">口播</text>
+  </g>
+  <g transform="translate(451 297)">
+    <path d="M0 0H142L161 19V97H0Z" fill="#FFFDFC" class="ink" stroke-width="1.6"/>
+    <path d="M142 0V19H161" fill="#D7E4E8" class="ink" stroke-width="1.2"/>
+    <path d="M17 22H125M17 35H139M17 48H124M17 70H102M17 83H134" class="fine" fill="none" stroke-width="1.8"/>
+    <path d="M17 55H72" stroke="#B96D52" stroke-width="5" opacity=".3"/>
+    <text x="79" y="126" text-anchor="middle" font-size="22">正文</text>
+  </g>
+  <path d="M628 187C697 187 703 245 780 245" fill="none" stroke="#8CA3AC" stroke-width="1.6" marker-end="url(#arrow)"/>
+  <path d="M628 340C687 340 714 245 780 245" fill="none" stroke="#8CA3AC" stroke-width="1.6" marker-end="url(#arrow)"/>
+
+  <!-- A small magnified detail is an optional branch. -->
+  <path d="M677 248C677 288 677 301 677 331" fill="none" class="fine" stroke-width="1.2" stroke-dasharray="3 5"/>
+  <g transform="translate(648 339)">
+    <rect width="77" height="49" rx="2" fill="#FFFDFC" class="fine" stroke-width="1.2"/>
+    <path d="M11 38V11M11 38H64M17 30L30 25L43 29L57 16" fill="none" stroke="#6F94A6" stroke-width="1.6"/>
+    <circle cx="53" cy="22" r="22" fill="#FAF8F2" fill-opacity=".5" class="ink" stroke-width="2.1"/>
+    <path d="M70 39L89 61" class="ink" fill="none" stroke-width="4"/>
+    <text x="43" y="91" text-anchor="middle" font-size="19" fill="#707B7C">有疑点才看图</text>
+  </g>
+
+  <!-- Open notebook: a structure on one page and an explanation on the other. -->
+  <g transform="translate(799 143)">
+    <path d="M-6 11Q69 -12 157 14Q244 -6 321 14V245Q236 231 157 248Q74 231 -6 246Z" fill="#D7E4E8" class="ink" stroke-width="1.8"/>
+    <path d="M0 6Q76 -8 157 10V237Q81 220 0 235Z" fill="#FFFDFC" class="ink" stroke-width="1.6"/>
+    <path d="M157 10Q245 -8 315 7V235Q239 221 157 237Z" fill="#FFFDFC" class="ink" stroke-width="1.6"/>
+    <path d="M157 10V237" stroke="#A9BAC1" stroke-width="1.2"/>
+    <path d="M176 3V42L187 34L199 42V0" fill="#B96D52"/>
+    <path d="M22 36H108M22 49H120" class="fine" fill="none" stroke-width="1.8"/>
+    <g fill="none" stroke="#6F94A6" stroke-width="1.4"><path d="M78 90L42 130L115 136L82 177L42 130M78 90L115 136M78 90L82 177"/></g>
+    <g fill="#D7E4E8" stroke="#6F94A6" stroke-width="1.4"><circle cx="78" cy="90" r="10"/><circle cx="42" cy="130" r="8"/><circle cx="115" cy="136" r="8"/><circle cx="82" cy="177" r="10"/></g>
+    <circle cx="82" cy="177" r="4" fill="#B96D52"/>
+    <path d="M22 205H121" class="fine" fill="none" stroke-width="1.4"/>
+    <path d="M178 48H290M178 61H276M178 74H294M178 101H285M178 114H289M178 127H264M178 154H291M178 167H278" class="fine" fill="none" stroke-width="1.6"/>
+    <path d="M177 83H242" stroke="#B96D52" stroke-width="6" opacity=".25"/>
+    <text x="228" y="215" font-family="Georgia,serif" font-size="31" fill="#6F94A6">?</text>
+    <path d="M248 218H284" class="fine" fill="none" stroke-width="1.3"/>
+  </g>
+  <g transform="translate(1129 298) rotate(22)">
+    <path d="M0 0H9V100L4.5 113L0 100Z" fill="#B96D52" class="ink" stroke-width="1.1"/>
+    <path d="M0 100H9L4.5 113Z" fill="#ECD5B2" class="ink" stroke-width="1"/>
+    <path d="M3 108L4.5 113L6 108" fill="#283F4B"/>
+    <path d="M0 8H9" class="fine" stroke-width="1"/>
+  </g>
+  <text x="199" y="462" text-anchor="middle" font-size="24" font-weight="500">分享一条，或攒一批</text>
+  <text x="959" y="462" text-anchor="middle" font-size="24" font-weight="500">讲清思路，把知识接起来</text>
+</svg>

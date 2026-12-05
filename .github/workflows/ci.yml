@@ -1,0 +1,37 @@
+name: Standard-library checks
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  tests:
+    strategy:
+      fail-fast: false
+      matrix:
+        os: [ubuntu-latest, windows-latest]
+    runs-on: ${{ matrix.os }}
+    env:
+      PYTHONUTF8: "1"
+      PYTHONDONTWRITEBYTECODE: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Run offline standard-library tests
+        run: python -m unittest discover -s tests -v
+      - name: Check inbox help without dependencies
+        run: python scripts/knowledge_inbox.py --help
+      - name: Check media workflow help without dependencies
+        run: python scripts/video_workflow.py --help
+      - name: Check transcription help without model dependencies
+        run: python scripts/transcribe_audio.py --help
+      - name: Check watch-state help without account access
+        run: python scripts/watch_state.py --help
+      - name: Check notification-plan help without sending
+        run: python scripts/notification_plan.py --help

@@ -1,0 +1,21 @@
+name: 使用中遇到问题
+description: 记录读取、转录、批量输入或安装中的具体问题
+title: "[问题] "
+body:
+  - type: textarea
+    id: scene
+    attributes:
+      label: 你想做什么，实际发生了什么？
+      placeholder: 例如批量加入小红书分享后，重复条目没有合并。
+    validations:
+      required: true
+  - type: input
+    id: environment
+    attributes:
+      label: 使用环境
+      placeholder: 系统、Agent、Python 版本；没有用脚本也可以写明。
+  - type: textarea
+    id: evidence
+    attributes:
+      label: 可复现步骤或脱敏错误信息
+      description: 请移除账号凭据、真实访问参数和个人内容。用示例数据描述即可。

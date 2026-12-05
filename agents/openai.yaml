@@ -1,0 +1,4 @@
+interface:
+  display_name: "碎片成课 · Scroll2Learn"
+  short_description: "把刷到的知识视频和图文讲懂，串联一批分享，可选学习新增提醒"
+  default_prompt: "使用 $scroll2learn 按作者实际内容讲解我的抖音或小红书分享；若我明确要求监测，先配置来源，只为值得学习的新增准备提醒。"
