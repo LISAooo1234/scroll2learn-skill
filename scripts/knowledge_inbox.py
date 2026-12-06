@@ -21,7 +21,7 @@ HOSTS = {
     "xiaohongshu": {"xiaohongshu.com", "www.xiaohongshu.com", "m.xiaohongshu.com"},
 }
 SHORT_HOSTS = {"v.douyin.com": "douyin", "xhslink.com": "xiaohongshu", "www.xhslink.com": "xiaohongshu"}
-URL_RE = re.compile(r"https?://[^\s<>\]\)\"'，。；！？、]+", re.I)
+URL_RE = re.compile(r"https?://[^\s<>\]\)\"'，。；！？、）］｝】》〉」』”’]+", re.I)
 MARKDOWN_RE = re.compile(r"\[([^\]\n]+)\]\(\s*<?(https?://[^\s<>\)]+)>?(?:\s+\"[^\"]*\")?\s*\)", re.I)
 NOTE_RE = re.compile(r"(?:备注|note)\s*[:：]\s*(.*)", re.I)
 
@@ -43,7 +43,7 @@ def utc_now():
 
 
 def clean_url(value):
-    return html.unescape(value).rstrip(".,;:!?，。；：！？、)]}")
+    return html.unescape(value).rstrip(".,;:!?，。；：！？、)]}）］｝】》〉」』”’")
 
 
 def identify(value):
@@ -153,10 +153,14 @@ def queue_lock(queue, timeout=10):
 
 def load_queue(path):
     if not path.exists():
-        return {"schema_version": 1, "items": []}
+        return {"schema_version": 1, "items": [], "batches": [], "aliases": {}}
     data = json.loads(path.read_text(encoding="utf-8-sig"))
     if not isinstance(data, dict) or data.get("schema_version") != 1 or not isinstance(data.get("items"), list):
         raise ValueError("invalid inbox format; existing file was not modified")
+    data.setdefault("batches", [])
+    data.setdefault("aliases", {})
+    if not isinstance(data["batches"], list) or not isinstance(data["aliases"], dict):
+        raise ValueError("invalid batch/alias metadata; existing file was not modified")
     keys = set()
     for item in data["items"]:
         if not isinstance(item, dict) or not all(field in item for field in
@@ -171,6 +175,12 @@ def load_queue(path):
         if any(field in item and not isinstance(item[field], str) for field in ("user_note", "status_note")):
             raise ValueError("invalid inbox note; existing file was not modified")
         keys.add(item["key"])
+    if any(not isinstance(key, str) or not isinstance(value, str) or value not in keys
+           for key, value in data["aliases"].items()):
+        raise ValueError("invalid inbox aliases; existing file was not modified")
+    if any(not isinstance(batch, dict) or not isinstance(batch.get("id"), str)
+           or not isinstance(batch.get("note", ""), str) for batch in data["batches"]):
+        raise ValueError("invalid batch records; existing file was not modified")
     return data
 
 
@@ -231,8 +241,18 @@ def add(args):
     with queue_lock(args.queue):
         data = load_queue(args.queue)
         by_key = {item["key"]: item for item in data["items"]}
+        batch_id = None
+        if args.batch_note is not None or args.learning_minutes is not None:
+            identity = {"keys": sorted({data["aliases"].get(item["key"], item["key"]) for item in incoming}),
+                        "note": args.batch_note or "", "learning_minutes": args.learning_minutes}
+            batch_id = "batch-" + hashlib.sha256(json.dumps(identity, ensure_ascii=False, sort_keys=True).encode()).hexdigest()[:16]
+            if not any(batch.get("id") == batch_id for batch in data["batches"]):
+                data["batches"].append({"id": batch_id, "collected_at": utc_now(),
+                                        "note": args.batch_note or "", "learning_minutes": args.learning_minutes})
+                stats["batch_created"] = True
         touched = {}
         for entry in incoming:
+            entry["key"] = data["aliases"].get(entry["key"], entry["key"])
             if entry["key"] not in by_key:
                 entry.update(collected_at=utc_now(), status="pending")
                 data["items"].append(entry)
@@ -242,27 +262,38 @@ def add(args):
                 stats["duplicates"] += 1
                 previous = by_key[entry["key"]]
                 before = dict(previous)
-                previous["source_url"] = preferred_url(previous["source_url"], entry["source_url"], entry["platform"])
+                if entry["content_id"] is not None or previous["content_id"] is None:
+                    previous["source_url"] = preferred_url(previous["source_url"], entry["source_url"], entry["platform"])
                 if entry.get("user_note"):
                     existing = previous.get("user_note", "").splitlines()
                     existing += [note for note in entry["user_note"].splitlines() if note not in existing]
                     previous["user_note"] = "\n".join(existing)
                 if previous != before:
                     stats["updated"] += 1
-            touched[entry["key"]] = by_key[entry["key"]]
-        if stats["added"] or stats["updated"]:
+            item = by_key[entry["key"]]
+            if batch_id and batch_id not in item.setdefault("batch_ids", []):
+                item["batch_ids"].append(batch_id)
+                stats["batch_created"] = True
+            touched[entry["key"]] = item
+        if stats["added"] or stats["updated"] or stats.get("batch_created"):
             atomic_json(args.queue, data)
-        stats["items"] = [summary(item) for item in touched.values()]
+        stats["touched"] = len(touched)
+        stats["returned"] = min(args.limit, len(touched))
+        stats["truncated"] = len(touched) > args.limit
+        stats["items"] = [summary(item) for item in list(touched.values())[:args.limit]]
+        if batch_id:
+            stats["batch_id"] = batch_id
     return stats
 
 
-def list_items(args):
-    data = load_queue(args.queue)
+def filtered_items(data, args):
     if args.since and args.before and args.since >= args.before:
         raise ValueError("since must be earlier than before")
     items = []
     for item in data["items"]:
         if args.status and item["status"] not in args.status:
+            continue
+        if args.batch_id and args.batch_id not in item.get("batch_ids", []):
             continue
         if args.since or args.before:
             try:
@@ -274,6 +305,12 @@ def list_items(args):
             if args.before and collected >= args.before:
                 continue
         items.append(item)
+    return items
+
+
+def list_items(args):
+    data = load_queue(args.queue)
+    items = filtered_items(data, args)
     page = items[args.offset:args.offset + args.limit]
     return {"total": len(data["items"]), "matched": len(items), "returned": len(page), "offset": args.offset,
             "items": [summary(item, details=True) for item in page]}
@@ -284,10 +321,83 @@ def get_item(args):
     item = next((item for item in data["items"] if item["key"] == args.key), None)
     if item is None:
         raise ValueError("key was not found in inbox")
-    return {"item": item}
+    batches = [batch for batch in data["batches"] if batch.get("id") in item.get("batch_ids", [])]
+    return {"item": item, "batches": batches}
+
+
+def claim(args):
+    """Atomically select pending keys before changing their status."""
+    args.status = ["pending"]
+    with queue_lock(args.queue):
+        data = load_queue(args.queue)
+        available = filtered_items(data, args)
+        selected = available[:args.limit]
+        for item in selected:
+            item.update(status="processing", updated_at=utc_now())
+        if selected:
+            atomic_json(args.queue, data)
+    return {"claimed": len(selected), "remaining_pending": len(available) - len(selected),
+            "items": [summary(item, details=True) for item in selected]}
+
+
+def merge(args):
+    """Merge only after the caller has observed the short link's actual destination."""
+    verified = clean_url(args.verified_url)
+    identity = identify(verified)
+    if not identity or identity[1] is None:
+        raise ValueError("verified-url must be the actual full platform content URL, not a guessed short-link ID")
+    target_key = stable_key(*identity, verified)
+    with queue_lock(args.queue):
+        data = load_queue(args.queue)
+        source = next((item for item in data["items"] if item["key"] == args.from_key), None)
+        if source is None:
+            existing = next((item for item in data["items"] if item["key"] == target_key), None)
+            if existing and data["aliases"].get(args.from_key) == target_key:
+                return {"merged": False, "reused": True, "from_key": args.from_key, "item": summary(existing)}
+            raise ValueError("from-key was not found")
+        if source["platform"] != identity[0] or (source["content_id"] and source["content_id"] != identity[1]):
+            raise ValueError("verified destination conflicts with the original content identity")
+        target = next((item for item in data["items"] if item["key"] == target_key), None)
+        old_key = source["key"]
+        if target is None or target is source:
+            source.update(key=target_key, content_id=identity[1], source_url=verified, updated_at=utc_now())
+            target = source
+        else:
+            priority = {"pending": 0, "skipped": 1, "blocked": 2, "processing": 3, "done": 4}
+            if priority[source["status"]] > priority[target["status"]]:
+                for field in ("status", "status_note", "result"):
+                    if field in source:
+                        target[field] = source[field]
+            if source.get("result") and not target.get("result"):
+                target["result"] = source["result"]
+            target["collected_at"] = min((source["collected_at"], target["collected_at"]), key=aware_iso)
+            target["source_url"] = preferred_url(target["source_url"], verified, identity[0])
+            target["batch_ids"] = list(dict.fromkeys(target.get("batch_ids", []) + source.get("batch_ids", [])))
+            notes = list(dict.fromkeys((target.get("user_note", "") + "\n" + source.get("user_note", "")).splitlines()))
+            if any(notes):
+                target["user_note"] = "\n".join(note for note in notes if note)
+            target["updated_at"] = utc_now()
+            data["items"].remove(source)
+        if old_key != target_key:
+            data["aliases"][old_key] = target_key
+            for key, value in list(data["aliases"].items()):
+                if value == old_key:
+                    data["aliases"][key] = target_key
+        atomic_json(args.queue, data)
+    return {"merged": True, "from_key": old_key, "item": summary(target)}
 
 
 def set_status(args):
+    result = None
+    if args.status == "done" and not args.result:
+        raise ValueError("done requires --result pointing to the generated learning artifact; --note is only a remark")
+    if args.result:
+        if args.status != "done":
+            raise ValueError("result is only accepted with status done")
+        path = Path(args.result).expanduser().resolve()
+        if not path.is_file() or path.stat().st_size == 0:
+            raise ValueError("result must be an existing, nonempty learning artifact")
+        result = {"path": str(path), "sha256": hashlib.sha256(path.read_bytes()).hexdigest(), "bytes": path.stat().st_size}
     with queue_lock(args.queue):
         data = load_queue(args.queue)
         item = next((item for item in data["items"] if item["key"] == args.key), None)
@@ -297,6 +407,8 @@ def set_status(args):
         item["updated_at"] = utc_now()
         if args.note is not None:
             item["status_note"] = args.note
+        if result:
+            item["result"] = result
         atomic_json(args.queue, data)
     return {"updated": 1, "item": summary(item)}
 
@@ -332,17 +444,22 @@ def nonnegative_int(value):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     commands = parser.add_subparsers(dest="command", required=True)
-    for name, function in (("add", add), ("list", list_items), ("get", get_item),
-                           ("set-status", set_status), ("export", export)):
+    for name, function in (("add", add), ("list", list_items), ("get", get_item), ("claim", claim),
+                           ("merge", merge), ("set-status", set_status), ("export", export)):
         command = commands.add_parser(name)
         command.add_argument("--queue", type=lambda value: Path(value).expanduser(), default=default_queue())
         command.set_defaults(run=function)
         if name == "add":
             command.add_argument("--input", required=True, help="UTF-8 text file, or - for stdin")
-        elif name == "list":
-            command.add_argument("--status", choices=STATUSES, action="append")
+            command.add_argument("--batch-note", help="Explicit focus/instructions applying to this entire batch")
+            command.add_argument("--learning-minutes", type=positive_int)
+            command.add_argument("--limit", type=positive_int, default=20, help="Maximum item summaries printed")
+        elif name in {"list", "claim"}:
+            if name == "list":
+                command.add_argument("--status", choices=STATUSES, action="append")
+                command.add_argument("--offset", type=nonnegative_int, default=0)
             command.add_argument("--limit", type=positive_int, default=20)
-            command.add_argument("--offset", type=nonnegative_int, default=0)
+            command.add_argument("--batch-id")
             command.add_argument("--since", type=aware_iso, help="Inclusive collection time, with explicit timezone")
             command.add_argument("--before", type=aware_iso, help="Exclusive collection time, with explicit timezone")
         elif name == "get":
@@ -351,6 +468,10 @@ def main(argv=None):
             command.add_argument("--key", required=True)
             command.add_argument("--status", choices=STATUSES, required=True)
             command.add_argument("--note")
+            command.add_argument("--result", help="Verified local learning artifact when marking done")
+        elif name == "merge":
+            command.add_argument("--from-key", required=True)
+            command.add_argument("--verified-url", required=True, help="Destination URL actually observed in the browser")
         else:
             command.add_argument("--output", required=True, help="JSON file, or - to explicitly export to stdout")
     args = parser.parse_args(argv)

@@ -12,12 +12,14 @@
 
 ```text
 uv run --python 3.12 --with imageio-ffmpeg <skill-dir>/scripts/video_workflow.py --help
-uv run --python 3.12 --with faster-whisper <skill-dir>/scripts/transcribe_audio.py --help
+python <skill-dir>/scripts/transcribe_audio.py --help
 ```
 
 适用于这些依赖支持的 macOS/Linux/Windows 平台；PowerShell 用引号包住有空格的路径，不照搬 Bash 换行符。没有 uv 则用已有 Python 虚拟环境安装同名依赖，或已有本地 ASR。遵守宿主安装权限和公司软件策略；不能下载依赖时可在别的机器生成时间戳文本再带过来。
 
 第一次按模型名会下载模型，以后复用；--model 可指定本地 CTranslate2 模型离线运行。HF Transformers 的 model.safetensors 目录不能直接当 CTranslate2 模型。使用已有可信镜像/模型，不反复重下。可替换已配置、实测可用的更快本地后端。大模型只用于确有必要的难词/低质量段，不作为每条视频默认依赖。
+
+ASR脚本带PEP 723依赖约束，使用 `uv run --python 3.12 <skill-dir>/scripts/transcribe_audio.py ...` 自动准备已实测组合 `faster-whisper==1.2.1` 和 `av>=11,<17`。2026-12-06实测未约束PyAV 19会报metadata_errors错误，因此不再推荐只加--with faster-whisper。普通Python环境需安装同样约束；不兼容会在模型加载前提示。PCM16/16k单声道WAV直接传数组，不通过文件解码接口。
 
 ## 操作示例
 
@@ -25,12 +27,16 @@ uv run --python 3.12 --with faster-whisper <skill-dir>/scripts/transcribe_audio.
 
 ```text
 uv run --python 3.12 --with imageio-ffmpeg <skill-dir>/scripts/video_workflow.py ingest <ID> --platform douyin --audio-file <已有音轨>
-uv run --python 3.12 --with faster-whisper <skill-dir>/scripts/transcribe_audio.py --audio <cache-dir>/audio.wav --output-dir <cache-dir>/asr-end --start 878 --end 998
+uv run --python 3.12 <skill-dir>/scripts/transcribe_audio.py --audio <cache-dir>/audio.wav --output-dir <cache-dir>/asr-end --start 878 --end 998
 python <skill-dir>/scripts/video_workflow.py outline <cache-dir>/asr-end/transcript.json
 python <skill-dir>/scripts/video_workflow.py read <cache-dir>/asr-end/transcript.json --start 878 --end 998
 ```
 
 时间来自实际视频，不照搬例子。通篇梳理时省略 ASR 范围，全文仍留在文件按索引读。多个局部范围用不同 output-dir，不能覆盖后称整片。小红书默认图文不执行这段；明确视频才用 --platform xiaohongshu。
+
+read 默认按约2000字文本预算读取，短ASR句子不会因只有12段预算而被提前截断；若truncated为true，用next_offset继续同一稳定范围。ingest校验缓存SHA，显式--refresh可替换所提供媒体；截图文件按视频SHA区分，避免刷新后复用旧画面。
+
+可选 --hotwords 仅传标题/实际材料已确定的少量术语，不传整段预期答案。它只能部分减少同音字错误，不替代关键数字/公式/术语的核验；不同提示分别缓存，默认无提示兼容已有同版本缓存。
 
 ## 可选：抖音官方 CLI
 

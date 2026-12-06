@@ -6,25 +6,31 @@
 
 先用 knowledge_inbox.py add 提取与去重，此步骤只处理文本，不访问抖音/小红书。识别出的同平台同内容 ID 合并；短链接未展开时只按精确 URL 去重，打开得到真实 ID 后再人工/工具合并，不承诺已完成语义去重。小红书必要分享参数保留，不能只保存删掉参数后的内容ID。
 
+用户对整批说“关注Agent协作”“用20分钟讲解”时，Agent将明确全局要求传给 add --batch-note/--learning-minutes，不能只写在聊天中而在定时处理时丢失。脚本不猜模糊备注该属于哪条；整批要求与单条备注分别保存。重复添加相同内容/要求会复用批次，不重置done。
+
 重复条目保留首次收集时间和处理状态，不把已经讲解的 done 条目重新变成 pending。用户只是收集就先入箱；用户要求总结/讲解时才处理这批。
 
 可用命令（先看 --help，<skill-dir> 指本 Skill 实际目录）：
 
 ```text
-python <skill-dir>/scripts/knowledge_inbox.py add --input <多条分享消息.txt>
+python <skill-dir>/scripts/knowledge_inbox.py add --input <多条分享消息.txt> --batch-note <本批学习目标> --learning-minutes 20
 python <skill-dir>/scripts/knowledge_inbox.py list --status pending --limit 20
 python <skill-dir>/scripts/knowledge_inbox.py get --key <条目key>
-python <skill-dir>/scripts/knowledge_inbox.py set-status --key <条目key> --status done --note <讲解缓存路径>
+python <skill-dir>/scripts/knowledge_inbox.py set-status --key <条目key> --status done --result <实际讲解文件>
 ```
 
 默认是本机用户缓存中的 inbox.json，可 --queue 指定其他明确文件。它不是云端同步服务，不把各机器分别有队列说成已经跨设备同步。导出仅在确有需要时执行；当前机器登录态不随清单迁移。
 
 按天/周取件时用 list 的 --since/--before（带时区的 ISO 时间）筛选，并用 --offset 分页；按客户端时区换算边界，不猜主机时区。list 只给小摘要，get 按 key 取单条实际分享链接/备注，不为了读取一条而导出整个队列。
 
+**消费时不递增过滤集合的offset。** 每页改状态后pending集合会缩小，继续offset翻页会漏项。用 claim --limit N 原子领取一批并标processing，处理完后重新claim；或始终取pending的offset0。offset只用于不改变状态的查看。中断留下processing时明确恢复/标blocked，不把未产出讲解的任务当done。
+
+浏览器已确认短链目的地后，可用 merge --from-key <短链key> --verified-url <实际完整URL> 合并。它保留done、备注、批次和首次时间，并记别名，后续再贴原短链也不新增重复。不能根据相似标题猜目的地。
+
 ## 处理批次
 
 1. 先检查已讲解内容和当前待处理数，说明本批范围；不重复下载/转录。列表很大时先输出来源/标题短清单，避免全部正文同时进上下文。
-2. 同一消费者串行取件，处理时标 processing；完成对应讲解标 done。网页风控/权限阻碍标 blocked 并写明原因，本轮不重试。用户要跳过才标 skipped。失败不会阻止其余可读条目，但最终列出未处理项。
+2. 同一消费者串行claim取件；实际产出讲解后用 --result 文件登记done。网页风控/权限阻碍标 blocked 并写明原因，本轮不重试。用户要跳过才标 skipped。失败不会阻止其余可读条目，但最终列出未处理项。
 3. 内容平台按已有单篇流程读取，尤其小红书串行、不并发抓取、不为了批量绕过访问限制。公开链接能收集成功不代表正文一定已读取。
 4. 每条先形成短“知识卡”：来源、实际覆盖、主题、关键论点、作者例子/证据、值得追问之处。原文/口播留在文件，卡片进批次上下文。
 5. 按知识主题合并，例如 Agent 协作、上下文与记忆、RAG、RL 奖励设计。标明各论点来源和作者间分歧，保留具体例子；不要把互相转述同一论文的多条视频当多份独立证据。

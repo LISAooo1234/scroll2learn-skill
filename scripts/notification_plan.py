@@ -118,21 +118,36 @@ def route_from(args):
 
 def public_plan(record, directory, **extra):
     status = record["status"]
+    next_action = {"planned": "deliver", "failed": "retry_same_plan", "unknown": "confirm_delivery",
+                   "sending": "confirm_delivery", "sent": "mark_notified", "cancelled": "none"}.get(status, "inspect_plan")
+    confirmed = {}
+    if status == "sent":
+        other = record.get("reconciliation_required_keys", [])
+        confirmed = {"confirmed_keys": record["candidate_keys"], "reconciliation_required_keys": other,
+                     "notified_keys": [key for key in record["candidate_keys"] if key not in other]}
+        if other:
+            next_action = "reconcile_watch"
     return {"ok": True, "should_notify": status == "planned", "confirmed": status == "sent",
             "status": status, "channel": record["route"]["channel"],
             "delivery_key": record["delivery_key"], "idempotency_key": record["delivery_key"],
             "count": len(record["candidate_keys"]), "candidate_keys": record["candidate_keys"],
             "plan_path": str(directory / "plans" / (record["delivery_key"] + ".json")),
             "body_path": str(directory / "messages" / (record["delivery_key"] + ".md")),
-            "requires_confirmation": status in ("sending", "unknown"), **extra}
+            "requires_confirmation": status in ("sending", "unknown"), "retryable": status == "failed",
+            "next_action": next_action, "invalidated": bool(record.get("invalidated")), **confirmed, **extra}
 
 
-def plan(args):
-    raw = sys.stdin.read() if args.input == "-" else Path(args.input).read_text(encoding="utf-8-sig")
+def read_candidates(path):
+    raw = sys.stdin.read() if str(path) == "-" else Path(path).read_text(encoding="utf-8-sig")
     data = json.loads(raw)
     candidates = data if isinstance(data, list) else data.get("candidates") if isinstance(data, dict) else None
     if not isinstance(candidates, list):
         raise ValueError("input must be a candidate list or an object containing candidates")
+    return candidates
+
+
+def plan(args):
+    candidates = read_candidates(args.input)
     unique = {}
     for item in candidates:
         if not isinstance(item, dict) or item.get("relevance") != "learning" or item.get("notified", False):
@@ -156,19 +171,24 @@ def plan(args):
         eligible = {key: item for key, item in unique.items() if key not in notified}
         if not eligible:
             return {"ok": True, "should_notify": False, "confirmed": False, "count": 0, "candidate_keys": []}
-        selected = list(eligible)[:args.max_items]
-        delivery_key = "skn-" + digest({"route": route, "keys": sorted(selected)})[:40]
-        if delivery_key in ledger["deliveries"]:
-            return public_plan(ledger["deliveries"][delivery_key], directory, reused=True)
         # Never repackage a pending/failed/unknown delivery under a new key.
         reserved = set()
+        pending_plans = []
         for previous in ledger["deliveries"].values():
-            if previous.get("route") == route and previous.get("status") != "sent":
+            if previous.get("route") != route:
+                continue
+            if set(previous["candidate_keys"]) == set(eligible):
+                return public_plan(previous, directory, reused=True)
+            if previous.get("status") not in ("sent", "cancelled"):
                 reserved.update(previous["candidate_keys"])
-        selected = [key for key in selected if key not in reserved]
+                if set(previous["candidate_keys"]).intersection(eligible):
+                    pending_plans.append(public_plan(previous, directory, reused=True))
+        selected = [key for key in eligible if key not in reserved][:args.max_items]
         if not selected:
             return {"ok": True, "should_notify": False, "confirmed": False, "count": 0,
-                    "candidate_keys": [], "status": "reserved", "reserved_count": len(eligible)}
+                    "candidate_keys": [], "status": "reserved", "reserved_count": len(eligible),
+                    "pending_plans": pending_plans[:args.max_items], "pending_plan_count": len(pending_plans),
+                    "next_action": "inspect_reserved_plans"}
         delivery_key = "skn-" + digest({"route": route, "keys": sorted(selected)})[:40]
         lines = ["发现值得学习的新内容", ""]
         for number, key in enumerate(selected, 1):
@@ -186,7 +206,8 @@ def plan(args):
         save_json(directory / "plans" / (delivery_key + ".json"), record)
         ledger["deliveries"][delivery_key] = record
         save_json(directory / "ledger.json", ledger)
-        return public_plan(record, directory, reused=False, deferred_count=len(eligible) - len(selected))
+        return public_plan(record, directory, reused=False, deferred_count=len(eligible) - len(selected),
+                           pending_plans=pending_plans[:args.max_items], pending_plan_count=len(pending_plans))
 
 
 def acknowledge(ledger, record, message_id, evidence):
@@ -204,37 +225,137 @@ def parse_envelope(value):
         return {}
 
 
-def send(args):
-    path = args.plan.expanduser().resolve()
+def plan_directory(path):
+    path = path.expanduser().resolve()
     saved = json.loads(path.read_text(encoding="utf-8"))
     key = saved.get("delivery_key")
     if (not isinstance(key, str) or not key.startswith("skn-") or len(key) != 44
             or path.name != key + ".json" or path.parent.name != "plans"):
         raise ValueError("use the plan_path generated by the plan command")
-    directory = path.parent.parent
+    return path.parent.parent, key
+
+
+def registered_plan(ledger, key):
+    record = ledger["deliveries"].get(key)
+    if record is None:
+        raise ValueError("plan is not registered in the delivery ledger")
+    return record
+
+
+def invalidate(record, reason):
+    if record["status"] == "sent":
+        return
+    record.update(invalidated=True, invalidation_reason=reason, updated_at=now())
+    # An uncertain transport may already have delivered. Keep its reservation
+    # and original identity until the outcome is confirmed.
+    if record["status"] not in ("unknown", "sending"):
+        record["status"] = "cancelled"
+
+
+def learning_keys(candidates):
+    eligible = set()
+    for item in candidates:
+        if not isinstance(item, dict) or not isinstance(item.get("key"), str):
+            raise ValueError("current candidates must be objects with a key")
+        if item.get("relevance") == "learning" and not item.get("notified", False):
+            eligible.add(item["key"])
+    return eligible
+
+
+def validate_record(record, candidates):
+    eligible = learning_keys(candidates)
+    invalid = [key for key in record["candidate_keys"] if key not in eligible]
+    if invalid:
+        invalidate(record, "candidate_missing_or_not_learning")
+    return invalid
+
+
+def validate(args):
+    directory, key = plan_directory(args.plan)
+    candidates = read_candidates(args.candidates)
     with ledger_lock(directory):
         ledger = read_ledger(directory)
-        record = ledger["deliveries"].get(key)
-        if record is None:
-            raise ValueError("plan is not registered in the delivery ledger")
+        record = registered_plan(ledger, key)
+        invalid = validate_record(record, candidates)
+        if invalid:
+            save_json(directory / "ledger.json", ledger)
+        valid = not invalid and record["status"] != "cancelled" and not record.get("invalidated")
+        return public_plan(record, directory, ok=valid, validated=valid, invalid_keys=invalid)
+
+
+def cancel(args):
+    directory, key = plan_directory(args.plan)
+    with ledger_lock(directory):
+        ledger = read_ledger(directory)
+        record = registered_plan(ledger, key)
+        if record["status"] == "sent":
+            raise ValueError("a confirmed delivery cannot be cancelled")
+        invalidate(record, args.reason)
+        save_json(directory / "ledger.json", ledger)
+        return public_plan(record, directory, ok=record["status"] == "cancelled",
+                           cancelled=record["status"] == "cancelled")
+
+
+def resolve(args):
+    """Record an independently verified transport outcome; never sends content."""
+    directory, key = plan_directory(args.plan)
+    eligible = learning_keys(read_candidates(args.candidates))
+    with ledger_lock(directory):
+        ledger = read_ledger(directory)
+        record = registered_plan(ledger, key)
+        if record["status"] not in ("unknown", "sending"):
+            raise ValueError("resolve only an uncertain delivery after verifying its outcome")
+        if args.outcome == "sent":
+            if record["route"]["channel"] == "feishu" and not args.message_id:
+                raise ValueError("a verified Feishu sent outcome requires --message-id")
+            acknowledge(ledger, record, args.message_id, "verified_outcome")
+            current = [candidate for candidate in record["candidate_keys"] if candidate in eligible]
+            other = [candidate for candidate in record["candidate_keys"] if candidate not in eligible]
+            record["reconciliation_required_keys"] = other
+            result = public_plan(record, directory, resolved=True, sent=True, confirmed_keys=record["candidate_keys"],
+                                 notified_keys=current, reconciliation_required_keys=other,
+                                 next_action="reconcile_watch" if other else "mark_notified")
+        else:
+            still_learning = set(record["candidate_keys"]).issubset(eligible)
+            record.update(status="failed" if still_learning else "cancelled", invalidated=not still_learning,
+                          status_detail="verified_not_sent", updated_at=now())
+            result = public_plan(record, directory, resolved=True, sent=False)
+        save_json(directory / "ledger.json", ledger)
+        return result
+
+
+def send(args):
+    directory, key = plan_directory(args.plan)
+    candidates = read_candidates(args.candidates) if args.candidates else None
+    with ledger_lock(directory):
+        ledger = read_ledger(directory)
+        record = registered_plan(ledger, key)
         body = (directory / "messages" / (key + ".md")).read_text(encoding="utf-8")
         if hashlib.sha256(body.encode("utf-8")).hexdigest() != record["body_sha256"]:
             raise ValueError("notification body changed after planning; do not send it")
         if record["status"] == "sent":
-            return public_plan(record, directory, sent=True, reused=True, message_id=record.get("message_id"),
-                               notified_keys=record["candidate_keys"])
+            return public_plan(record, directory, sent=True, reused=True, message_id=record.get("message_id"))
+        if candidates is None and (args.send or args.ack):
+            raise ValueError("delivery or host acknowledgement requires an explicit current --candidates file")
+        if candidates is not None:
+            invalid = validate_record(record, candidates)
+            if invalid:
+                save_json(directory / "ledger.json", ledger)
+                return public_plan(record, directory, ok=False, sent=False, validated=False, invalid_keys=invalid)
+        confirming_uncertain = args.ack and record["status"] in ("unknown", "sending")
+        if record["status"] == "cancelled" or (record.get("invalidated") and not confirming_uncertain):
+            return public_plan(record, directory, ok=False, sent=False, validated=False)
         route = record["route"]
         if args.ack:
             if route["channel"] == "feishu" and not args.message_id:
                 raise ValueError("acknowledging a Feishu delivery requires a verified --message-id")
             acknowledge(ledger, record, args.message_id, "host_ack")
             save_json(directory / "ledger.json", ledger)
-            return public_plan(record, directory, sent=True, acknowledged=True, notified_keys=record["candidate_keys"])
+            return public_plan(record, directory, sent=True, acknowledged=True)
         if not args.send:
             return public_plan(record, directory, dry_run=True, sent=False)
         if record["status"] in ("sending", "unknown"):
-            return {"ok": False, "should_notify": False, "confirmed": False, "sent": False,
-                    "status": record["status"], "delivery_key": key, "requires_confirmation": True}
+            return public_plan(record, directory, ok=False, sent=False)
         if route["channel"] == "local":
             raise ValueError("local delivery belongs to the host; consume body_path and use --ack only after successful delivery")
         record.update(status="sending", updated_at=now())
@@ -267,10 +388,10 @@ def send(args):
             record.update(status=state, status_detail=detail, updated_at=now())
         save_json(directory / "ledger.json", ledger)
         status = record["status"]
-        return {"ok": status == "sent", "should_notify": False, "confirmed": status == "sent", "sent": status == "sent",
-                "status": status, "delivery_key": key, "message_id": record.get("message_id"),
-                "notified_keys": record["candidate_keys"] if status == "sent" else [],
-                "requires_confirmation": status == "unknown"}
+        return public_plan(record, directory, ok=status == "sent", should_notify=False, sent=status == "sent",
+                           message_id=record.get("message_id"),
+                           notified_keys=[key for key in record["candidate_keys"]
+                                          if key not in record.get("reconciliation_required_keys", [])] if status == "sent" else [])
 
 
 def main(argv=None):
@@ -293,12 +414,29 @@ def main(argv=None):
     mode.add_argument("--ack", action="store_true", help="host has confirmed successful delivery; does not itself send")
     deliver.add_argument("--message-id", help="verified message ID for acknowledging an uncertain Feishu outcome")
     deliver.add_argument("--timeout", type=float, default=30)
+    deliver.add_argument("--candidates", help="Explicit current reviewed candidates; required before delivery or host acknowledgement")
     deliver.set_defaults(run=send)
+    check = commands.add_parser("validate", help="recheck a saved plan against current reviewed candidates")
+    check.add_argument("plan", type=Path)
+    check.add_argument("--candidates", required=True)
+    check.set_defaults(run=validate)
+    discard = commands.add_parser("cancel", help="cancel an unsent plan; uncertain deliveries retain their identity")
+    discard.add_argument("plan", type=Path)
+    discard.add_argument("--reason", default="cancelled_by_caller")
+    discard.set_defaults(run=cancel)
+    resolution = commands.add_parser("resolve", help="record a verified sent/not_sent outcome; never sends content")
+    resolution.add_argument("plan", type=Path)
+    resolution.add_argument("--outcome", choices=("sent", "not_sent"), required=True)
+    resolution.add_argument("--candidates", required=True)
+    resolution.add_argument("--message-id", help="Verified message ID, required for a Feishu sent outcome")
+    resolution.set_defaults(run=resolve)
     args = parser.parse_args(argv)
     if args.command == "plan" and args.max_items < 1:
         parser.error("--max-items must be positive")
     if args.command == "send" and (not math.isfinite(args.timeout) or args.timeout <= 0 or args.message_id and not args.ack):
         parser.error("timeout must be positive; --message-id requires --ack")
+    if args.command == "resolve" and args.message_id and args.outcome != "sent":
+        parser.error("--message-id applies only to a verified sent outcome")
     try:
         result = args.run(args)
         print(json.dumps(result, ensure_ascii=False, separators=(",", ":")))

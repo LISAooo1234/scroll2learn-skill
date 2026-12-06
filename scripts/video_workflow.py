@@ -74,6 +74,14 @@ def run_ffmpeg(binary, arguments):
     return result
 
 
+def file_digest(path):
+    digest = hashlib.sha256()
+    with Path(path).open("rb") as handle:
+        for block in iter(lambda: handle.read(1024 * 1024), b""):
+            digest.update(block)
+    return digest.hexdigest()
+
+
 def media_info(binary, path, kind):
     path = Path(path)
     if not path.is_file() or path.stat().st_size == 0:
@@ -95,12 +103,8 @@ def media_info(binary, path, kind):
         raise WorkflowError("提供的音频文件没有可识别音轨。")
     if kind == "video" and "Video:" not in result.stderr:
         raise WorkflowError("提供的视频文件没有可识别画面流。")
-    digest = hashlib.sha256()
-    with path.open("rb") as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b""):
-            digest.update(block)
     return {"path": str(path.resolve()), "duration_seconds": duration,
-            "bytes": path.stat().st_size, "sha256": digest.hexdigest(),
+            "bytes": path.stat().st_size, "sha256": file_digest(path),
             "has_audio": "Audio:" in result.stderr, "has_video": "Video:" in result.stderr}
 
 
@@ -147,6 +151,8 @@ def cached_media(manifest, kind):
     if not path.is_file() or path.stat().st_size != item.get("bytes"):
         return None
     if not math.isfinite(item.get("duration_seconds", 0)) or item.get("duration_seconds", 0) <= 0:
+        return None
+    if not item.get("sha256") or file_digest(path) != item["sha256"]:
         return None
     return item
 
@@ -216,7 +222,7 @@ def ingest(args):
         for kind in ("audio", "video"):
             url, local = getattr(args, kind + "_url"), getattr(args, kind + "_file")
             existing = cached_media(manifest, kind)
-            if existing:
+            if existing and not args.refresh:
                 reused.append(kind)
                 continue
             if url or local:
@@ -227,7 +233,9 @@ def ingest(args):
             raise WorkflowError("没有完整音轨；请提供 --audio-url/--audio-file，或包含音轨的 --video-file/--video-url。")
         audio_path = directory / "audio.wav"
         old_audio = manifest.get("transcription_audio", {})
-        if old_audio.get("source_sha256") == source["sha256"] and audio_path.is_file() and audio_path.stat().st_size == old_audio.get("bytes"):
+        if (old_audio.get("source_sha256") == source["sha256"] and audio_path.is_file()
+                and audio_path.stat().st_size == old_audio.get("bytes")
+                and old_audio.get("sha256") == file_digest(audio_path)):
             reused.append("transcription_audio")
         else:
             partial = directory / "audio.wav.part"
@@ -240,7 +248,8 @@ def ingest(args):
                 raise WorkflowError("解码后的音轨时长与媒体清单不符；文件可能不完整，未标记成功。")
             partial.replace(audio_path)
             manifest["transcription_audio"] = {"path": str(audio_path.resolve()), "duration_seconds": duration,
-                                               "bytes": audio_path.stat().st_size, "source_sha256": source["sha256"]}
+                                               "bytes": audio_path.stat().st_size, "source_sha256": source["sha256"],
+                                               "sha256": file_digest(audio_path)}
         write_json(directory / "manifest.json", manifest)
     emit({"platform": args.platform, "video_id": args.video_id, "cache_dir": str(directory), "source_url": manifest["source_url"],
           "manifest": str(directory / "manifest.json"), "audio": manifest["transcription_audio"],
@@ -322,12 +331,20 @@ def read(args):
     if args.start is None and args.end is None and not args.query:
         raise WorkflowError("read 需要 --start/--end 或 --query，避免默认载入整份口播。")
     start, end = args.start if args.start is not None else 0, args.end if args.end is not None else duration
-    if start < 0 or end < start or args.limit <= 0:
+    if start < 0 or end < start or args.limit <= 0 or args.max_chars <= 0 or args.offset < 0:
         raise WorkflowError("读取时间范围或 limit 无效。")
     selected = [chunk for chunk in chunks if chunk["end_seconds"] > start and chunk["start_seconds"] < end
                 and (not args.query or args.query.casefold() in chunk["text"].casefold())]
-    emit({**coverage_metadata(data, chunks, duration), "matching_chunks": len(selected), "returned_chunks": min(args.limit, len(selected)),
-          "truncated": len(selected) > args.limit, "chunks": selected[:args.limit]})
+    page, used_chars = [], 0
+    for chunk in selected[args.offset:args.offset + args.limit]:
+        if page and used_chars + len(chunk["text"]) > args.max_chars:
+            break
+        page.append(chunk)
+        used_chars += len(chunk["text"])
+    more = args.offset + len(page) < len(selected)
+    emit({**coverage_metadata(data, chunks, duration), "matching_chunks": len(selected), "returned_chunks": len(page),
+          "offset": args.offset, "next_offset": args.offset + len(page) if more else None,
+          "returned_characters": used_chars, "truncated": more, "chunks": page})
 
 
 def seconds(value):
@@ -360,7 +377,7 @@ def frame(args):
     for position in args.at:
         if position >= video["duration_seconds"]:
             raise WorkflowError("截图时间超过视频时长。")
-        image = output / ("frame-%010.3f.png" % position)
+        image = output / ("frame-%s-%010.3f.png" % (video["sha256"][:12], position))
         reused = image.is_file() and image.stat().st_size > 0
         if not reused:
             partial = image.with_suffix(".png.part")
@@ -387,6 +404,7 @@ def main():
     ingest_parser.add_argument("--timeout", type=float, default=60)
     ingest_parser.add_argument("--cache-dir", type=Path, default=cache_root())
     ingest_parser.add_argument("--ffmpeg")
+    ingest_parser.add_argument("--refresh", action="store_true", help="Explicitly replace supplied media and refresh its derived audio")
     ingest_parser.set_defaults(run=ingest)
     outline_parser = commands.add_parser("outline", help="只输出精简时间索引和原始片段摘取，不生成语义摘要")
     outline_parser.add_argument("transcript")
@@ -399,7 +417,9 @@ def main():
     read_parser.add_argument("--start", type=seconds)
     read_parser.add_argument("--end", type=seconds)
     read_parser.add_argument("--query")
-    read_parser.add_argument("--limit", type=int, default=12)
+    read_parser.add_argument("--limit", type=int, default=100)
+    read_parser.add_argument("--max-chars", type=int, default=2000, help="Bound text volume rather than assuming every ASR segment is long")
+    read_parser.add_argument("--offset", type=int, default=0, help="Continue a stable transcript selection using next_offset")
     read_parser.set_defaults(run=read)
     frame_parser = commands.add_parser("frame", help="只提取需要核对的对应时间画面")
     frame_parser.add_argument("video_id")

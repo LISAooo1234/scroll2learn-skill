@@ -135,16 +135,18 @@ npx skills add LISAooo1234/scroll2learn-skill --skill scroll2learn -g
 | --- | --- |
 | 图文正文、链接收集与去重 | 正文可通过网页读取；本地收件脚本只需 Python 标准库。 |
 | 音轨提取、对应时间截图 | Python 与 FFmpeg；也可由 `imageio-ffmpeg` 提供 FFmpeg。 |
-| 本地口播转录 | `faster-whisper`，默认 `small` 多语言模型、CPU `int8`。模型首次下载，后续复用。 |
+| 本地口播转录 | 默认 `small` 多语言模型、CPU `int8`；脚本内固定实测兼容的 `faster-whisper` / PyAV 依赖。模型首次下载，后续复用。 |
 
 已有 Python、FFmpeg 或转录环境可以直接复用。使用 `uv` 时，也可以只为当前步骤准备依赖：
 
 ```bash
 uv run --python 3.12 --with imageio-ffmpeg scripts/video_workflow.py --help
-uv run --python 3.12 --with faster-whisper scripts/transcribe_audio.py --help
+python scripts/transcribe_audio.py --help
 ```
 
 详细环境与跨机器说明在 [runtime-portability.md](references/runtime-portability.md)。迁移 Skill 不需要携带账号登录态；本地收件箱与缓存也不会自动跨设备同步。
+
+实际转录可直接运行 `uv run --python 3.12 scripts/transcribe_audio.py --audio <音轨.wav> --output-dir <私有输出目录>`，无需手工猜依赖组合。
 
 ## 支持与边界
 
@@ -159,6 +161,8 @@ uv run --python 3.12 --with faster-whisper scripts/transcribe_audio.py --help
 - 真实媒体流程已在 macOS 验证。Windows/Linux 尚未完成真实平台流程的实机验证，能否访问内容也取决于网页和账号状态。
 
 阅读路径见 [web-acquisition.md](references/web-acquisition.md)，批量与可选收件箱见 [batch-learning.md](references/batch-learning.md)。
+
+真实实例中的效果、修复与限制见 [VALIDATION.md](VALIDATION.md)。单元测试通过与真实平台能读取是两件事，报告分别记录。
 
 ## 开发与验证
 

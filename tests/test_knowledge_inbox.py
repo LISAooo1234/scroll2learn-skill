@@ -34,6 +34,14 @@ class InboxTests(unittest.TestCase):
     def read(self):
         return json.loads(self.queue.read_text(encoding="utf-8"))["items"]
 
+    def complete(self, key, note=None):
+        artifact = Path(self.temp.name) / (key.replace(":", "-") + "-lesson.md")
+        artifact.write_text("状态测试的合成讲解产物", encoding="utf-8")
+        arguments = ["set-status", "--key", key, "--status", "done", "--result", str(artifact)]
+        if note is not None:
+            arguments.extend(["--note", note])
+        return self.run_cli(*arguments)
+
     def test_mixed_markdown_parameters_and_no_adjacent_note_guessing(self):
         xhs = "https://www.xiaohongshu.com/explore/abcdef1234567890abcdef12?xsec_token=EXAMPLE_VALUE&xsec_source=pc_share"
         text = ("先看这个，下面是另一条\n"
@@ -60,7 +68,7 @@ class InboxTests(unittest.TestCase):
         first = "https://www.xiaohongshu.com/explore/ABCDEF1234567890ABCDEF12?xsec_token=first&xsec_source=pc_share"
         self.run_cli("add", "--input", "-", text=first)
         item = self.read()[0]
-        self.run_cli("set-status", "--key", item["key"], "--status", "done", "--note", "已生成讲解")
+        self.complete(item["key"], "已生成讲解")
         second = "https://www.xiaohongshu.com/discovery/item/abcdef1234567890abcdef12?xsec_token=second&xsec_source=app_share"
         stats = self.run_cli("add", "--input", "-", text="[补充](" + second + ")\n" + second)
         self.assertEqual((stats["added"], stats["updated"], stats["duplicates"]), (0, 1, 2))
@@ -158,6 +166,66 @@ class InboxTests(unittest.TestCase):
                 result = inbox.main(["add", "--input", "-", "--queue", str(self.queue)])
         self.assertEqual(result, 0)
         self.assertEqual(json.loads(output.getvalue())["added"], 1)
+
+    def test_fullwidth_punctuation_preserves_four_complete_links(self):
+        urls = ["https://www.douyin.com/video/123", "https://www.xiaohongshu.com/explore/abcdef",
+                "https://www.xiaohongshu.com/explore/123456?xsec_token=TEST_ONLY=&xsec_source=app_share",
+                "https://www.douyin.com/video/456"]
+        text = "\n".join(["（" + urls[0] + "）", "【" + urls[1] + "】", "“" + urls[2] + "”", "(" + urls[3] + ")"])
+        result = self.run_cli("add", "--input", "-", text=text)
+        self.assertEqual(result["added"], 4)
+        self.assertEqual([item["source_url"] for item in self.read()], urls)
+
+    def test_batch_context_is_saved_and_reused_without_resetting_done(self):
+        text = "重点理解Agent协作，按20分钟讲解\nhttps://www.douyin.com/video/123"
+        first = self.run_cli("add", "--input", "-", "--batch-note", "重点理解Agent协作", "--learning-minutes", "20", text=text)
+        self.complete("douyin:123")
+        self.run_cli("add", "--input", "-", "--batch-note", "重点理解Agent协作", "--learning-minutes", "20", text=text)
+        result = self.run_cli("get", "--key", "douyin:123")
+        self.assertEqual(result["item"]["status"], "done")
+        self.assertEqual(len(result["batches"]), 1)
+        self.assertEqual(result["batches"][0]["id"], first["batch_id"])
+        self.assertEqual(result["batches"][0]["note"], "重点理解Agent协作")
+        self.assertEqual(result["batches"][0]["learning_minutes"], 20)
+
+    def test_claim_consumes_all_pages_without_skipping_and_add_is_bounded(self):
+        self.run_cli("add", "--input", "-", text="\n".join("https://www.douyin.com/video/" + str(n) for n in range(53)))
+        result = self.run_cli("add", "--input", "-", text="\n".join("https://www.douyin.com/video/" + str(n) for n in range(53)))
+        self.assertEqual((result["touched"], result["returned"], result["truncated"]), (53, 20, True))
+        consumed = []
+        while True:
+            page = self.run_cli("claim", "--limit", "7")
+            if not page["claimed"]:
+                break
+            for item in page["items"]:
+                consumed.append(item["key"])
+                self.complete(item["key"])
+        self.assertEqual((len(consumed), len(set(consumed))), (53, 53))
+        self.assertEqual(self.run_cli("list", "--status", "pending")["matched"], 0)
+
+    def test_observed_short_link_merge_keeps_done_context_and_future_alias(self):
+        self.run_cli("add", "--input", "-", text="https://xhslink.com/a/demo\nhttps://www.xiaohongshu.com/explore/abcdef?xsec_token=TEST_ONLY")
+        source = self.read()[0]
+        self.complete("xiaohongshu:abcdef")
+        self.run_cli("merge", "--from-key", source["key"], "--verified-url", "https://www.xiaohongshu.com/explore/abcdef?xsec_token=NEW_TEST")
+        self.assertEqual(len(self.read()), 1)
+        self.assertEqual(self.read()[0]["status"], "done")
+        self.run_cli("add", "--input", "-", text="https://xhslink.com/a/demo")
+        self.assertEqual(len(self.read()), 1)
+        self.assertIn("NEW_TEST", self.read()[0]["source_url"])
+        self.assertTrue(self.run_cli("merge", "--from-key", source["key"], "--verified-url", "https://www.xiaohongshu.com/explore/abcdef")["reused"])
+
+    def test_done_artifact_is_verified_before_status_changes(self):
+        self.run_cli("add", "--input", "-", text="https://www.douyin.com/video/123")
+        self.run_cli("set-status", "--key", "douyin:123", "--status", "done", expect=1)
+        self.run_cli("set-status", "--key", "douyin:123", "--status", "done", "--note", "写了备注但没有产物", expect=1)
+        self.assertEqual(self.read()[0]["status"], "pending")
+        self.run_cli("set-status", "--key", "douyin:123", "--status", "done", "--result", str(Path(self.temp.name) / "missing.md"), expect=1)
+        self.assertEqual(self.read()[0]["status"], "pending")
+        path = Path(self.temp.name) / "lesson.md"
+        path.write_text("真实生成的讲解", encoding="utf-8")
+        self.run_cli("set-status", "--key", "douyin:123", "--status", "done", "--result", str(path))
+        self.assertEqual(self.read()[0]["result"]["bytes"], path.stat().st_size)
 
 
 if __name__ == "__main__":

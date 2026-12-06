@@ -57,6 +57,10 @@ python <skill-dir>/scripts/notification_plan.py --help
 
 是否需要提醒看当前learning且未通知的pending候选，不能只看本轮new_candidates计数。上一轮发送失败的条目仍可能待处理。
 
+默认scan/pending只枚举20条，候选文件也仅包含该页；用 returned/truncated/next_offset 判断范围。先 pending --relevance uncertain --unreviewed 取未核验候选，通知阶段用 --relevance learning。改分类后集合变化，不递增旧offset；已经核验但仍uncertain的内容不重复推送或无限重读，必要时单独复核。
+
+每个来源成功读取后明确 scan --coverage complete|partial|unknown、--anchor-found yes|no|unknown、--window-size N。只看到一屏或没找到旧锚点时标partial/unknown，状态的last_complete_at不能冒充本次完整检查。参数作用于单一来源，多来源分别记录。
+
 ## 安静与投递
 
 **无学习候选：不生成消息正文，不调用飞书/聊天发送接口。** 非学习和uncertain不推送，读取错误只记状态，不发“检查完了”“暂无更新”等常规消息。用户查看状态时再说明授权或访问阻碍；需要故障提醒时另行明确开启。
@@ -64,6 +68,10 @@ python <skill-dir>/scripts/notification_plan.py --help
 有学习候选时合成一条短提醒：少量标题、来源、为什么值得学习、原始链接和可继续追问的入口。依据只是列表信息时说明尚未深读，不把检测说成已完成讲解。不默认上传截图/音频，不一次发送很多条消息。
 
 notification_plan.py 的本地消息文件供宿主当前聊天消费；生成文件不代表已经发出。飞书可通过已配置lark-cli的明确用户/会话发送，默认预览，实际执行需要显式 --send 与明确身份。只有发送成功/宿主确认投递后，才写通知账本并调用 watch_state.py mark-notified。超时结果不明确时保持原去重key与unknown状态，不换key盲目重发；须查询或用户确认结果。
+
+计划后可能被用户改判，投递前先 validate PLAN --candidates <包含该计划全部key的当前候选文件>；实际 send --send 或 --ack 也必须传当前候选。缺失/非学习的planned计划取消，不外发。已发送可能性不明的unknown保持原key与占位，不因取消而重包；按 requires_confirmation 处理。明确failed会给 retryable/next_action，权限或问题修好后只重试原计划，不能换key。
+
+unknown结果已核实后，使用 resolve PLAN --outcome sent|not_sent --candidates FILE 记账，不发消息；飞书的sent确认需真实message-id。仍learning且确认未发送时回failed，保留原key重试；已改判则cancelled。确认已发送后的notified_keys才交watch mark-notified，reconciliation_required_keys需核对当前watch状态，不能盲目对已dismissed的key重复确认。
 
 飞书通知可以严格按业务条件不调用发送接口。AI客户端的“运行完成”系统提示由宿主控制，与内容消息不同；当前Codex automation接口只有默认通知或failed_runs_only，后者不等于“仅新增时提醒”。接入时实测客户端通知行为，不能承诺所有客户端空运行完全无弹窗。必要时使用宿主的静默调度与条件化飞书内容推送。
 

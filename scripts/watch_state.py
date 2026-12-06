@@ -211,7 +211,11 @@ def read_snapshot(args):
             if not isinstance(value, str):
                 raise ValueError(field + " must be a string")
             item[field] = value
-        groups.setdefault((name, key), {})[content] = item
+        items = groups.setdefault((name, key), {})
+        if content in items:
+            merge_metadata(items[content], item)
+        else:
+            items[content] = item
     return groups
 
 
@@ -222,6 +226,13 @@ def preferred_url(old, new, name):
     return old if old_query and not new_query else new
 
 
+def merge_metadata(previous, item):
+    previous["source_url"] = preferred_url(previous["source_url"], item["source_url"], item["platform"])
+    for field in ("title", "author", "caption"):
+        if item[field].strip():
+            previous[field] = item[field]
+
+
 def put_candidate(data, item, key, timestamp):
     identity = candidate_id(item["platform"], item["content_id"])
     created = identity not in data["candidates"]
@@ -230,24 +241,34 @@ def put_candidate(data, item, key, timestamp):
             classification="unknown", first_seen_at=timestamp, last_seen_at=timestamp)
     else:
         previous = data["candidates"][identity]
-        previous["source_url"] = preferred_url(previous["source_url"], item["source_url"], item["platform"])
-        for field in ("title", "author", "caption"):
-            if item[field]:
-                previous[field] = item[field]
+        merge_metadata(previous, item)
         if key not in previous["sources"]:
             previous["sources"].append(key)
         previous["last_seen_at"] = timestamp
     return created
 
 
-def candidate_file(args, data):
+def candidate_page(args, data):
+    items = list(data["candidates"].values())
+    if args.relevance:
+        items = [item for item in items if RELEVANCE[item["classification"]] == args.relevance]
+    if args.unreviewed:
+        items = [item for item in items if not item.get("reviewed_at")]
+    page = items[args.offset:args.offset + args.limit]
+    end = args.offset + len(page)
+    metadata = {"total": len(items), "returned": len(page), "offset": args.offset,
+                "truncated": len(page) < len(items), "next_offset": end if end < len(items) else None}
     output = Path(args.candidates_output).expanduser().resolve() if args.candidates_output else (
         args.state.parent / "watch-candidates" / ("candidates-" + uuid.uuid4().hex + ".json"))
     if output == args.state:
         raise ValueError("candidate output must differ from watch-state file")
-    atomic_json(output, {"schema_version": 1, "generated_at": now(),
-                        "candidates": [export_candidate(item) for item in data["candidates"].values()]})
-    return str(output)
+    atomic_json(output, {"schema_version": 1, "generated_at": now(), **metadata,
+                        "candidates": [export_candidate(item) for item in page]})
+    summaries = [{"key": item["key"], "platform": item["platform"],
+                  "title": " ".join(item["title"].split())[:100],
+                  "relevance": RELEVANCE[item["classification"]],
+                  "reviewed": bool(item.get("reviewed_at"))} for item in page]
+    return {**metadata, "items": summaries, "candidate_file": str(output)}
 
 
 def export_candidate(item):
@@ -256,6 +277,8 @@ def export_candidate(item):
 
 def scan(args):
     groups = read_snapshot(args)  # Validate all rows before touching the baseline.
+    if args.window_size is not None and len(groups) != 1:
+        raise ValueError("--window-size describes one source; scan sources separately")
     if args.candidates_output and Path(args.candidates_output).expanduser().resolve() == args.state:
         raise ValueError("candidate output must differ from watch-state file")
     stats = {"sources_scanned": len(groups), "baselines_created": 0, "baseline_items": 0,
@@ -290,10 +313,17 @@ def scan(args):
                     stats["baseline_items"] += 1
                 else:
                     stats["new_candidates"] += int(put_candidate(data, item, key, timestamp))
-            source.update(seen_ids=sorted(seen), last_checked_at=timestamp, last_success_at=timestamp, last_error=None)
+            source.update(seen_ids=sorted(seen), last_checked_at=timestamp, last_success_at=timestamp, last_error=None,
+                          coverage=args.coverage, coverage_complete=args.coverage == "complete",
+                          anchor_found={"yes": True, "no": False, "unknown": None}[args.anchor_found],
+                          window_size=args.window_size if args.window_size is not None else len(items))
+            if args.coverage == "complete":
+                source["last_complete_at"] = timestamp
         atomic_json(args.state, data)
         stats["pending"] = len(data["candidates"])
-        stats["candidate_file"] = candidate_file(args, data)
+        stats.update(coverage=args.coverage, coverage_complete=args.coverage == "complete",
+                     anchor_found={"yes": True, "no": False, "unknown": None}[args.anchor_found])
+        stats.update(candidate_page(args, data))
     return stats
 
 
@@ -365,7 +395,7 @@ def mark_notified(args):
 
 def pending(args):
     data = load(args.state)
-    return {"pending": len(data["candidates"]), "candidate_file": candidate_file(args, data)}
+    return {"pending": len(data["candidates"]), **candidate_page(args, data)}
 
 
 def get(args):
@@ -382,6 +412,10 @@ def status(args):
         summaries.append({field: source[field] for field in ("platform", "source_key", "baseline_established",
             "baseline_at", "last_checked_at", "last_success_at")})
         summaries[-1].update(seen_count=len(source["seen_ids"]), has_error=source["last_error"] is not None)
+        summaries[-1].update(coverage=source.get("coverage", "unknown"),
+                             coverage_complete=source.get("coverage_complete", False),
+                             anchor_found=source.get("anchor_found"), window_size=source.get("window_size"),
+                             last_complete_at=source.get("last_complete_at"))
     return {"sources": summaries, "pending": len(data["candidates"]),
             "notified_count": sum(len(ids) for ids in data["notified_ids"].values()),
             "dismissed_count": sum(len(ids) for ids in data["dismissed_ids"].values())}
@@ -401,8 +435,16 @@ def main(argv=None):
             command.add_argument("--include-existing", action="store_true", help="Also classify unseen items on a source's first scan")
             command.add_argument("--platform")
             command.add_argument("--source-key")
+            command.add_argument("--coverage", choices=("complete", "partial", "unknown"), default="unknown",
+                                 help="Observed source coverage; successful reads default to unknown, not complete")
+            command.add_argument("--anchor-found", choices=("yes", "no", "unknown"), default="unknown")
+            command.add_argument("--window-size", type=int, help="Observed window size for one source")
         if name in {"scan", "pending"}:
             command.add_argument("--candidates-output", help="Explicit private JSON output file; default is a unique cache file")
+            command.add_argument("--limit", type=int, default=20, help="Maximum candidates in stdout and the output file (default 20)")
+            command.add_argument("--offset", type=int, default=0)
+            command.add_argument("--relevance", choices=tuple(RELEVANCE.values()))
+            command.add_argument("--unreviewed", action="store_true", help="Only candidates without a recorded review")
         if name == "record-error":
             command.add_argument("--platform", required=True)
             command.add_argument("--source-key", required=True)
@@ -417,6 +459,10 @@ def main(argv=None):
         if name == "mark-notified":
             command.add_argument("--key", required=True, action="append", help="Repeat to confirm a successfully sent batch")
     args = parser.parse_args(argv)
+    if args.command in {"scan", "pending"} and (args.limit < 1 or args.offset < 0):
+        parser.error("--limit must be positive and --offset nonnegative")
+    if args.command == "scan" and args.window_size is not None and args.window_size < 0:
+        parser.error("--window-size must be nonnegative")
     args.state = args.state.resolve()
     try:
         print(json.dumps(args.run(args), ensure_ascii=False, separators=(",", ":")))

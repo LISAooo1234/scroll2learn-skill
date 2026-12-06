@@ -1,4 +1,11 @@
 #!/usr/bin/env python3
+# /// script
+# requires-python = ">=3.9"
+# dependencies = [
+#   "faster-whisper==1.2.1",
+#   "av>=11,<17",
+# ]
+# ///
 """Portable, cached speech transcription with faster-whisper.
 
 Default: small model, CPU int8, greedy decoding and VAD. Dependencies are
@@ -16,7 +23,19 @@ import sys
 import tempfile
 import time
 import wave
+from importlib.metadata import version as package_version
 from pathlib import Path
+
+
+ASR_REQUIREMENT = "faster-whisper==1.2.1"
+AV_REQUIREMENT = "av>=11,<17"
+
+
+def runtime_command():
+    return " ".join(shlex.quote(x) for x in [
+        "uv", "run", "--python", "3.12", "--with", ASR_REQUIREMENT,
+        "--with", AV_REQUIREMENT, str(Path(__file__).resolve()), *sys.argv[1:],
+    ])
 
 
 def parser():
@@ -25,6 +44,7 @@ def parser():
     p.add_argument("--output-dir", type=Path, required=True)
     p.add_argument("--model", default="small", help="Model name or local CTranslate2 directory")
     p.add_argument("--language", default="zh", help="Language code, or auto")
+    p.add_argument("--hotwords", default="", help="Optional short glossary terms, such as '交叉熵 Softmax'")
     p.add_argument("--device", choices=["cpu", "cuda"], default="cpu")
     p.add_argument("--compute-type", default="int8")
     p.add_argument("--start", type=float, default=0.0, help="Absolute start in seconds")
@@ -100,6 +120,22 @@ def crop_pcm(path, output_dir, start, end):
         return clipped, first / rate, last / rate, True
 
 
+def prepare_audio(path, numpy):
+    """Use normalized PCM samples directly; let PyAV decode other formats."""
+    try:
+        source = wave.open(str(path), "rb")
+    except (wave.Error, EOFError):
+        return str(path)
+    with source:
+        if (source.getnchannels(), source.getsampwidth(), source.getframerate(), source.getcomptype()) != (1, 2, 16000, "NONE"):
+            return str(path)
+        frames = source.getnframes()
+        data = source.readframes(frames)
+        if not frames or len(data) != frames * 2:
+            raise ValueError("PCM WAV is empty or ended before its declared frame count")
+        return numpy.frombuffer(data, dtype="<i2").astype(numpy.float32) / 32768.0
+
+
 def summary(state, json_path, text_path, cached):
     return {
         "ok": True, "cached": cached, "complete": state["complete"],
@@ -115,6 +151,7 @@ def summary(state, json_path, text_path, cached):
 def main():
     p = parser()
     args = p.parse_args()
+    args.hotwords = args.hotwords.strip()
     if not math.isfinite(args.start) or args.start < 0 or (args.end is not None and (not math.isfinite(args.end) or args.end <= args.start)):
         p.error("--start must be non-negative and --end must be greater than --start")
     if args.threads < 1:
@@ -127,23 +164,31 @@ def main():
     json_path = args.output_dir / "transcript.json"
     text_path = args.output_dir / "transcript.txt"
     identity = {
+        "pipeline_version": 2,
         "audio_sha256": fingerprint(args.audio), "model": args.model,
         "language": args.language, "device": args.device,
         "compute_type": args.compute_type, "start": args.start, "end": args.end,
+        "hotwords": args.hotwords or None,
     }
     if not args.force and json_path.is_file() and text_path.is_file():
         try:
             previous = json.loads(json_path.read_text(encoding="utf-8"))
-            if previous.get("complete") and previous.get("cache_identity") == identity:
+            previous_identity = dict(previous.get("cache_identity") or {})
+            previous_identity["hotwords"] = previous_identity.get("hotwords") or None
+            if previous.get("complete") and previous_identity == identity:
                 print(json.dumps(summary(previous, json_path, text_path, True), ensure_ascii=False))
                 return 0
         except (OSError, ValueError, KeyError):
             pass
     try:
+        av_version = package_version("av")
+        if not 11 <= int(av_version.split(".", 1)[0]) < 17:
+            print(f"Incompatible PyAV {av_version}; requires {AV_REQUIREMENT}. Run:\n{runtime_command()}", file=sys.stderr)
+            return 3
         from faster_whisper import WhisperModel
-    except (ImportError, OSError) as error:
-        command = " ".join(shlex.quote(x) for x in ["uv", "run", "--with", "faster-whisper", "python", str(Path(__file__).resolve()), *sys.argv[1:]])
-        print(f"Missing usable faster-whisper runtime. Run:\n{command}", file=sys.stderr)
+        import numpy
+    except (ImportError, OSError, ValueError) as error:
+        print(f"Missing usable ASR runtime ({error}). Run:\n{runtime_command()}", file=sys.stderr)
         return 3
     model_path = Path(args.model).expanduser()
     if model_path.is_dir() and not (model_path / "model.bin").is_file():
@@ -170,6 +215,7 @@ def main():
         working_audio, offset, actual_end, cleanup = crop_pcm(args.audio, args.output_dir, args.start, args.end)
         state["selected_start_seconds"] = offset
         state["selected_end_seconds"] = actual_end
+        audio_input = prepare_audio(working_audio, numpy)
         model = WhisperModel(
             args.model, device=args.device, compute_type=args.compute_type,
             cpu_threads=args.threads, num_workers=1,
@@ -177,8 +223,9 @@ def main():
             local_files_only=args.offline,
         )
         segments, info = model.transcribe(
-            str(working_audio), language=None if args.language == "auto" else args.language,
+            audio_input, language=None if args.language == "auto" else args.language,
             beam_size=1, vad_filter=True,
+            hotwords=args.hotwords or None,
         )
         state["detected_language"] = info.language
         state["audio_duration_seconds"] = info.duration
@@ -190,9 +237,13 @@ def main():
         last_progress = time.monotonic()
         with text_path.open("w", encoding="utf-8") as transcript:
             for segment in segments:
+                segment_start = max(offset, offset + float(segment.start))
+                segment_end = min(state["selected_end_seconds"], offset + float(segment.end))
+                if segment_end <= segment_start:
+                    continue
                 item = {
-                    "start_seconds": offset + float(segment.start),
-                    "end_seconds": offset + float(segment.end),
+                    "start_seconds": segment_start,
+                    "end_seconds": segment_end,
                     "text": segment.text.strip(),
                 }
                 state["chunks"].append(item)

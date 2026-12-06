@@ -1,4 +1,6 @@
 import json
+import importlib.util
+import hashlib
 import os
 from pathlib import Path
 import subprocess
@@ -8,6 +10,10 @@ import unittest
 
 
 SCRIPT = Path(__file__).resolve().parents[1] / "scripts" / "video_workflow.py"
+sys.dont_write_bytecode = True
+spec = importlib.util.spec_from_file_location("video_workflow", SCRIPT)
+workflow = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(workflow)
 
 
 class TranscriptReadingTests(unittest.TestCase):
@@ -90,6 +96,26 @@ class TranscriptReadingTests(unittest.TestCase):
                 self.write({"chunks": [{"start_seconds": start, "end_seconds": end, "text": "示例"}]})
                 result = self.run_cli("outline", expect=1)
                 self.assertFalse(result["ok"])
+
+    def test_many_short_asr_segments_fit_one_read_and_budget_has_cursor(self):
+        self.write({"chunks": [{"start_seconds": n, "end_seconds": n + 1, "text": "观点" + str(n)} for n in range(27)]})
+        result = self.run_cli("read", "--start", "0", "--end", "27")
+        self.assertEqual(result["returned_chunks"], 27)
+        self.assertFalse(result["truncated"])
+        first = self.run_cli("read", "--start", "0", "--end", "27", "--max-chars", "12")
+        self.assertTrue(first["truncated"])
+        second = self.run_cli("read", "--start", "0", "--end", "27", "--offset", str(first["next_offset"]))
+        self.assertEqual(first["returned_chunks"] + second["returned_chunks"], 27)
+        self.assertEqual(len({chunk["start_seconds"] for chunk in first["chunks"] + second["chunks"]}), 27)
+
+    def test_same_size_media_changes_are_not_reused(self):
+        path = Path(self.temp.name) / "media.bin"
+        path.write_bytes(b"ABCD")
+        item = {"path": str(path), "bytes": 4, "duration_seconds": 1,
+                "sha256": hashlib.sha256(b"ABCD").hexdigest()}
+        self.assertIsNotNone(workflow.cached_media({"media": {"audio": item}}, "audio"))
+        path.write_bytes(b"WXYZ")
+        self.assertIsNone(workflow.cached_media({"media": {"audio": item}}, "audio"))
 
 
 if __name__ == "__main__":

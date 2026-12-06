@@ -186,6 +186,71 @@ class WatchTests(unittest.TestCase):
         self.scan([item])
         self.assertIn("KEEP_PRIVATE", self.cli("get", "--key", "xiaohongshu:abcdef")["candidate"]["source_url"])
 
+    def test_same_snapshot_duplicates_keep_signed_url_and_nonempty_metadata(self):
+        signed = row("ABCDEF", "favorites", "xiaohongshu")
+        signed["source_url"] += "?xsec_token=TEST_SIGNATURE&xsec_source=app_share"
+        bare = dict(signed, source_url=signed["source_url"].split("?")[0], title=" \n\t", author="", caption="")
+        result = self.scan([signed, bare], "--include-existing")
+        self.assertEqual((result["new_candidates"], result["pending"]), (1, 1))
+        item = self.candidates(result)[0]
+        for field in ("source_url", "title", "author", "caption"):
+            self.assertEqual(item[field], signed[field])
+        self.assertNotIn("TEST_SIGNATURE", json.dumps(result))
+        # Caller order must not determine whether the signed link survives.
+        self.scan([bare, signed])
+        self.assertEqual(self.cli("get", "--key", "xiaohongshu:abcdef")["candidate"]["source_url"], signed["source_url"])
+
+    def test_growing_candidates_are_bounded_and_page_file_matches_stdout(self):
+        result = self.scan([row(index) for index in range(1200)], "--include-existing")
+        self.assertEqual((result["pending"], result["total"], result["returned"]), (1200, 1200, 20))
+        self.assertTrue(result["truncated"])
+        self.assertEqual(result["next_offset"], 20)
+        self.assertEqual([item["key"] for item in result["items"]],
+                         [item["key"] for item in self.candidates(result)])
+        self.assertLess(Path(result["candidate_file"]).stat().st_size, 20000)
+        last = self.cli("pending", "--offset", "1195", "--limit", "20")
+        self.assertEqual((last["total"], last["returned"]), (1200, 5))
+        self.assertIsNone(last["next_offset"])
+        self.assertEqual([item["key"] for item in self.candidates(last)],
+                         ["douyin:" + str(index) for index in range(1195, 1200)])
+        self.assertEqual(len(self.read()["candidates"]), 1200)
+
+    def test_pending_filters_reviewed_unknown_separately_from_unreviewed(self):
+        self.scan([row(index) for index in range(5)], "--include-existing")
+        self.cli("review", "--key", "douyin:0", "--relevance", "learning")
+        self.cli("review", "--key", "douyin:1", "--relevance", "uncertain")
+        self.cli("review", "--key", "douyin:2", "--relevance", "not_learning")
+        learning = self.cli("pending", "--relevance", "learning")
+        self.assertEqual([item["key"] for item in learning["items"]], ["douyin:0"])
+        self.assertEqual((learning["pending"], learning["total"]), (4, 1))
+        unreviewed = self.cli("pending", "--unreviewed", "--relevance", "uncertain", "--limit", "1")
+        self.assertEqual((unreviewed["total"], unreviewed["returned"]), (2, 1))
+        self.assertEqual(unreviewed["items"][0]["key"], "douyin:3")
+        next_page = self.cli("pending", "--unreviewed", "--offset", "1", "--limit", "1")
+        self.assertEqual(next_page["items"][0]["key"], "douyin:4")
+
+    def test_successful_partial_coverage_does_not_claim_complete_scan(self):
+        initial = self.scan([row(1)], "--coverage", "complete", "--anchor-found", "yes", "--window-size", "1")
+        self.assertTrue(initial["coverage_complete"])
+        before = self.read()["sources"]["douyin:likes"]
+        partial = self.scan([row(2), row(3)], "--coverage", "partial", "--anchor-found", "no", "--window-size", "2")
+        self.assertEqual((partial["new_candidates"], partial["pending"]), (2, 2))
+        self.assertFalse(partial["coverage_complete"])
+        source = self.cli("status")["sources"][0]
+        self.assertEqual((source["coverage"], source["anchor_found"], source["window_size"]), ("partial", False, 2))
+        self.assertFalse(source["has_error"])
+        self.assertEqual(source["last_complete_at"], before["last_complete_at"])
+        self.cli("record-error", "--platform", "douyin", "--source-key", "likes", "--error", "not read")
+        self.assertEqual(self.read()["sources"]["douyin:likes"]["coverage"], "partial")
+        unspecified = self.scan([row(1)])
+        self.assertEqual(unspecified["coverage"], "unknown")
+        self.assertFalse(unspecified["coverage_complete"])
+
+    def test_window_size_cannot_be_applied_to_multiple_sources(self):
+        self.cli("scan", "--input", "-", "--window-size", "2",
+                 text=json.dumps([row(1, "likes"), row(2, "favorites")]), expect=1)
+        self.assertFalse(self.state.exists())
+
     def test_parallel_writers_no_lost_pending(self):
         processes = []
         for index in range(8):
