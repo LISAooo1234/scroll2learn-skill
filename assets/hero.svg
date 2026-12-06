@@ -1,103 +1,54 @@
-<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="460" viewBox="0 0 1200 460" role="img" aria-labelledby="title desc">
-  <title id="title">碎片成课 · Scroll2Learn</title>
-  <desc id="desc">桌面上的手机保存了知识视频和图文。剪下的内容片段被归拢，再连接到一本打开的笔记本中，形成可找回的知识关系。</desc>
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="480" viewBox="0 0 1200 480" role="img" aria-labelledby="title desc">
+  <title id="title">把刷到的好内容，留到有空时真正讲懂。</title>
+  <desc id="desc">原创示意插画：碎片时间先存下视频与图文，有空时交给 AI，沿作者真实讲解的推理与例子学懂，再追问和串联知识。</desc>
   <defs>
-    <style>text{font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif;fill:#283F4B} .line{fill:none;stroke:#283F4B;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round} .fine{fill:none;stroke:#B8C5C8;stroke-width:1.3;stroke-linecap:round;stroke-linejoin:round}</style>
-    <marker id="arrow" markerWidth="9" markerHeight="9" refX="7.5" refY="4.5" orient="auto" markerUnits="userSpaceOnUse"><path d="M1 1.5 7.5 4.5 1 7.5" fill="none" stroke="#283F4B" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></marker>
+    <clipPath id="canvas"><rect width="1200" height="480" rx="28"/></clipPath>
+    <filter id="shadow" x="-20%" y="-20%" width="140%" height="150%"><feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#142D44" flood-opacity=".08"/></filter>
+    <style>
+      text{font-family:Inter,-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei","Noto Sans CJK SC",sans-serif}
+    </style>
   </defs>
-  <rect width="1200" height="460" fill="#FAF8F2"/>
-  <text x="62" y="44" font-size="21" font-weight="500">碎片成课 · Scroll2Learn</text>
-  <text x="62" y="72" font-size="17" fill="#536A75">把刷到的好内容，学成自己的知识。</text>
+  <g clip-path="url(#canvas)">
+    <rect width="1200" height="480" fill="#F8F4EC"/>
+    <rect width="651" height="480" fill="#142D44"/>
+    <path d="M606 45V434" stroke="#355167" stroke-width="1.5"/>
+    <circle cx="1120" cy="76" r="47" fill="#B8D9C7" opacity=".48"/>
+    <circle cx="704" cy="411" r="36" fill="#EA7E67" opacity=".12"/>
+    <text x="64" y="75" fill="#B8D9C7" font-size="23" font-weight="600" letter-spacing="1.1">SCROLL2LEARN · 碎片成课</text>
+    <text x="64" y="165" fill="#F8F4EC" font-size="52" font-weight="700">把刷到的好内容，</text>
+    <text x="64" y="240" fill="#F8F4EC" font-size="52" font-weight="700">留到有空时真正讲懂。</text>
+    <path d="M428 254H532" stroke="#EA7E67" stroke-width="7" stroke-linecap="round"/>
+    <text x="64" y="309" fill="#D9E1E3" font-size="26">先沿着作者的推理与例子，再串联知识。</text>
+    <circle cx="69" cy="412" r="5" fill="#EA7E67"/>
+    <text x="88" y="422" fill="#F8F4EC" font-size="25">抖音 · 小红书 · 一条细讲，一批串联</text>
 
-  <!-- A saved-content phone, resting on the desk. -->
-  <g transform="rotate(-5 183 264)">
-    <rect x="96" y="102" width="174" height="310" rx="25" fill="#D7E4E8" stroke="#283F4B" stroke-width="2.5"/>
-    <rect x="108" y="133" width="150" height="248" rx="9" fill="#FFFDF8" stroke="#B8C5C8" stroke-width="1.3"/>
-    <path d="M163 117h40" class="line"/>
-    <circle cx="215" cy="117" r="2.3" fill="#283F4B"/>
-    <path d="M149 397h68" class="line"/>
-    <path d="M95 168v24m0 13v30" class="line"/>
-    <rect x="119" y="146" width="128" height="86" rx="3" fill="#D7E4E8" stroke="#283F4B" stroke-width="1.6"/>
-    <path d="M130 216v-51m0 51h106" class="fine"/>
-    <path d="m136 200 23-10 21 4 28-25 23 5" class="line"/>
-    <circle cx="159" cy="190" r="3" fill="#B96D52"/>
-    <circle cx="208" cy="169" r="3" fill="#B96D52"/>
-    <path d="m176 170 20 13-20 13z" fill="#B96D52" stroke="#FAF8F2" stroke-width="2"/>
-    <path d="M229 226v21l-8-5-8 5v-21z" fill="#B96D52"/>
-    <path d="M123 255h103l19 19v84H123z" fill="#FFFDF8" stroke="#283F4B" stroke-width="1.6"/>
-    <path d="M226 255v20h19" class="fine"/>
-    <path d="M136 272h61m-61 11h75" class="fine"/>
-    <rect x="136" y="296" width="29" height="29" fill="#D7E4E8" stroke="#283F4B" stroke-width="1.2"/>
-    <path d="m143 317 7-13 8 13m-15 0h15" class="fine"/>
-    <path d="M177 302h52m-52 11h46m-46 11h35m-75 15h91" class="fine"/>
-    <path d="M139 346h55" fill="none" stroke="#B96D52" stroke-width="2" stroke-linecap="round"/>
+    <text x="716" y="82" fill="#142D44" font-size="27" font-weight="600">有空时，再认真学一次。</text>
+    <path d="M804 259C804 299 862 291 893 319M1024 288C1024 315 972 304 945 319" fill="none" stroke="#78998D" stroke-width="3" stroke-linecap="round"/>
+    <path d="M887 309L894 320L902 310M938 310L945 320L952 310" fill="none" stroke="#78998D" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+
+    <g transform="rotate(-7 809 189)" filter="url(#shadow)">
+      <rect x="719" y="117" width="180" height="145" rx="17" fill="#FFFFFF" stroke="#DDD9D0" stroke-width="1.5"/>
+      <rect x="735" y="133" width="148" height="78" rx="10" fill="#142D44"/>
+      <path d="M755 177V164M765 184V157M775 190V151M785 179V162M795 171V169" stroke="#B8D9C7" stroke-width="4" stroke-linecap="round"/>
+      <circle cx="841" cy="172" r="20" fill="#EA7E67"/>
+      <path d="M836 162L850 172L836 182Z" fill="#FFFFFF"/>
+      <text x="737" y="242" fill="#142D44" font-size="25" font-weight="600">视频口播</text>
+    </g>
+    <g transform="rotate(6 1026 221)" filter="url(#shadow)">
+      <rect x="931" y="153" width="190" height="136" rx="17" fill="#FFFFFF" stroke="#DDD9D0" stroke-width="1.5"/>
+      <rect x="948" y="171" width="52" height="61" rx="8" fill="#B8D9C7"/>
+      <circle cx="974" cy="190" r="7" fill="#FFFFFF"/>
+      <path d="M956 221L968 207L977 215L987 203L994 221" fill="none" stroke="#142D44" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M1015 180H1102M1015 198H1092M1015 216H1075" stroke="#D0D7D3" stroke-width="5" stroke-linecap="round"/>
+      <text x="949" y="266" fill="#142D44" font-size="25" font-weight="600">图文笔记</text>
+    </g>
+    <g filter="url(#shadow)">
+      <rect x="742" y="319" width="350" height="118" rx="18" fill="#FFFFFF" stroke="#142D44" stroke-width="2"/>
+      <rect x="742" y="319" width="8" height="118" rx="4" fill="#EA7E67"/>
+      <text x="769" y="360" fill="#142D44" font-size="30" font-weight="700">讲清作者的思路</text>
+      <text x="769" y="403" fill="#566B76" font-size="26">推理 · 例子 · 追问</text>
+      <circle cx="1053" cy="351" r="17" fill="#B8D9C7"/>
+      <path d="M1045 351L1051 357L1062 345" fill="none" stroke="#142D44" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/>
+    </g>
   </g>
-
-  <!-- Two clipped pages, not floating UI cards. -->
-  <g transform="rotate(-7 422 233)">
-    <path d="M343 151h142l24 23v139H343z" fill="#FFFDF8" stroke="#283F4B" stroke-width="2"/>
-    <path d="M485 151v24h24" class="fine"/>
-    <path d="M348 157h123" class="fine"/>
-    <rect x="357" y="176" width="129" height="74" rx="2" fill="#D7E4E8" stroke="#283F4B" stroke-width="1.4"/>
-    <path d="m402 196 23 15-23 15z" fill="#B96D52"/>
-    <path d="M367 265h103m-103 11h83m-83 11h95m-95 11h53" class="fine"/>
-    <path d="M393 151v-13c0-11 15-11 15-1v28c0 8-10 8-10 0v-24" class="line"/>
-    <path d="M460 310l16-15" class="fine"/>
-  </g>
-  <g transform="rotate(6 490 309)">
-    <path d="M413 244h129l25 25v123H413z" fill="#FFFDF8" stroke="#283F4B" stroke-width="2"/>
-    <path d="M542 244v25h25" class="fine"/>
-    <path d="M428 268h75m-75 11h91" class="fine"/>
-    <rect x="429" y="295" width="47" height="28" fill="#D7E4E8" stroke="#283F4B" stroke-width="1.3"/>
-    <rect x="507" y="328" width="44" height="30" fill="#D7E4E8" stroke="#283F4B" stroke-width="1.3"/>
-    <path d="m477 310 28 28m-14-11h-11" class="line" marker-end="url(#arrow)"/>
-    <path d="M428 347h57m-57 13h47m-47 13h93" class="fine"/>
-    <path d="M433 379h60" fill="none" stroke="#B96D52" stroke-width="2" stroke-linecap="round"/>
-  </g>
-  <g transform="rotate(-9 356 351)">
-    <path d="M312 319h86v65h-86l4-12-4-12 4-11-4-13z" fill="#D7E4E8" stroke="#283F4B" stroke-width="1.6"/>
-    <path d="M325 334h55m-55 12h38m-38 12h51" class="fine"/>
-    <circle cx="379" cy="374" r="4" fill="#B96D52"/>
-  </g>
-
-  <!-- Open notebook: source material on the left, connected ideas on the right. -->
-  <path d="M604 145q112-26 232 10 118-35 248-10l8 261q-128-23-256 7-121-29-239-9z" fill="#D7E4E8" stroke="#283F4B" stroke-width="2.3"/>
-  <path d="M617 133q108-17 219 22v241q-117-32-219-15z" fill="#FFFDF8" stroke="#283F4B" stroke-width="2"/>
-  <path d="M836 155q116-38 237-22v248q-121-16-237 15z" fill="#FFFDF8" stroke="#283F4B" stroke-width="2"/>
-  <path d="M836 156q-8 113 0 240" class="line"/>
-  <path d="M606 390q110-14 221 20m17 0q112-25 237-12" class="fine"/>
-  <path d="M628 144q101-8 190 20m34 0q103-28 208-19" class="fine"/>
-  <path d="M1020 139v49l11-7 11 7v-51" fill="#B96D52"/>
-  <path d="M644 175h121l13 13v64H644z" fill="#D7E4E8" stroke="#283F4B" stroke-width="1.5"/>
-  <path d="M765 175v14h13" class="fine"/>
-  <path d="m660 193 17 11-17 11z" fill="#B96D52"/>
-  <path d="M692 195h58m-58 13h69m-112 24h112" class="fine"/>
-  <path d="M646 274q46-3 106 1m-106 13q68-3 117 1m-117 13h85" class="fine"/>
-  <path d="M649 316h52" fill="none" stroke="#B96D52" stroke-width="2" stroke-linecap="round"/>
-  <path d="M646 339q29-4 42 3l17 5" class="line"/>
-  <path d="m709 347 33-2" class="line" marker-end="url(#arrow)"/>
-
-  <path d="m884 221 97-31 54 74-58 66-101 10 8-119m0 0 93 109m4-140-5 150" class="fine"/>
-  <circle cx="884" cy="221" r="18" fill="#D7E4E8" stroke="#283F4B" stroke-width="2"/>
-  <circle cx="981" cy="190" r="16" fill="#FFFDF8" stroke="#283F4B" stroke-width="2"/>
-  <circle cx="1035" cy="264" r="18" fill="#D7E4E8" stroke="#283F4B" stroke-width="2"/>
-  <circle cx="977" cy="330" r="20" fill="#D7E4E8" stroke="#283F4B" stroke-width="2"/>
-  <circle cx="876" cy="340" r="15" fill="#FFFDF8" stroke="#283F4B" stroke-width="2"/>
-  <path d="m876 220 6 6 10-13m87-22 5-5m-105 152 5-5" fill="none" stroke="#B96D52" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round"/>
-  <path d="M957 329h39" class="fine"/>
-  <path d="M1023 263h25m-23 8h18" class="fine"/>
-
-  <!-- The reading direction is one quiet continuous gesture. -->
-  <path d="M286 233q27-26 52-18" class="line" marker-end="url(#arrow)"/>
-  <path d="M569 300q22-21 52-10" class="line" marker-end="url(#arrow)"/>
-
-  <!-- A pencil and tiny paper-edge details anchor the scene. -->
-  <g transform="rotate(18 1120 328)">
-    <path d="M1113 250h13v131l-6.5 18-6.5-18z" fill="#FFFDF8" stroke="#283F4B" stroke-width="1.8"/>
-    <path d="M1113 270h13" fill="none" stroke="#B96D52" stroke-width="8"/>
-    <path d="M1119.5 279v100" class="fine"/>
-    <path d="m1117 390 2.5 9 2.5-9z" fill="#283F4B"/>
-  </g>
-  <path d="M64 431q270-9 531-1 302 5 541-3" class="fine"/>
-  <path d="M106 420q77 4 156 0m67-16 47 3m247 9q133 9 254 2" class="fine"/>
 </svg>
