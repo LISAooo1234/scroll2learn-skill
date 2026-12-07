@@ -4,6 +4,12 @@
 
 获取层可替换：目标宿主有浏览器控制能力就读网页，没有也可使用本地音视频/截图。账号列表在目标机器正常登录，不复制凭据。图文正文阅读不需要 ASR、FFmpeg、App 或 CLI。
 
+## 学习页的跨机器阅读
+
+学习产物默认是单文件 learning-page.html，图片、SVG 与样式已嵌入。可以通过用户选择的文件传输方式复制到其他电脑，再用普通浏览器打开；离线阅读无需 App、Python、HTTP 服务器或账号。核验原始分享链接时才需要联网，平台是否允许打开仍取决于权限与访问状态。
+
+生成页面只需 Python 标准库，安装 Skill 时须保留 assets/learning-page.html 模板和 scripts/render_learning_page.py。HTML 可以独立迁移，但重生成/追问仍需原始材料或原机器缓存；不把成品页当成全文口播。
+
 ## 音视频环境
 
 辅助媒体脚本 Python 3.9+；ASR 建议 Python 3.12。FFmpeg 优先 PATH，其次 imageio-ffmpeg，或 --ffmpeg 指定已有路径。ASR 默认 faster-whisper small 多语言模型、CPU int8、beam 1、VAD，支持模型缓存/本地 CTranslate2 目录；不承诺未实测速度。

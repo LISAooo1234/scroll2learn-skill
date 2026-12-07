@@ -1,0 +1,54 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="830" viewBox="0 0 760 830" role="img" aria-labelledby="kernel-title kernel-desc" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">
+<title id="kernel-title">Linux本机容器与Mac Docker Desktop的内核位置</title>
+<desc id="kernel-desc">左侧为Linux本机Docker Engine：Python和数据库容器携带自己的用户空间文件，共用宿主Linux内核。右侧为Mac Docker Desktop：容器运行在Linux虚拟机内，共用虚拟机的Linux内核，底下才是macOS和Mac硬件。图中的镜像没有单独的内核。</desc>
+<defs><marker id="down-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#607d74"/></marker></defs>
+<rect width="760" height="830" rx="18" fill="#f8f5ee"/>
+<text x="32" y="54" font-size="30" font-weight="700" fill="#173249">镜像带文件；内核在下面。</text>
+<text x="32" y="103" font-size="26" font-weight="700" fill="#173249">Linux · 本机 Engine</text>
+<text x="410" y="103" font-size="26" font-weight="700" fill="#173249">Mac · Docker Desktop</text>
+<rect x="30" y="140" width="324" height="304" rx="16" fill="#fff" stroke="#becfc8" stroke-width="2"/>
+<text x="48" y="179" font-size="27" font-weight="700" fill="#173249">容器：各自的用户空间</text>
+<rect x="46" y="202" width="139" height="222" rx="12" fill="#e4eee5"/>
+<rect x="199" y="202" width="139" height="222" rx="12" fill="#fff0e9"/>
+<text x="61" y="241" font-size="24" fill="#173249" font-weight="700">Python</text>
+<text x="61" y="278" font-size="24" fill="#173249">API进程</text>
+<path d="M60 299H170" stroke="#becfc8" stroke-width="2"/>
+<text x="61" y="338" font-size="24" fill="#526777">库 / 文件</text>
+<text x="61" y="376" font-size="24" fill="#526777">Debian</text>
+<text x="214" y="241" font-size="24" fill="#173249" font-weight="700">数据库</text>
+<text x="214" y="278" font-size="24" fill="#173249">DB进程</text>
+<path d="M214 299H324" stroke="#dacfc7" stroke-width="2"/>
+<text x="214" y="338" font-size="24" fill="#526777">库 / 文件</text>
+<text x="214" y="376" font-size="24" fill="#526777">Alpine</text>
+<path d="M115 444V467H268V444" stroke="#607d74" stroke-width="3" fill="none"/>
+<path d="M192 467V491" stroke="#607d74" stroke-width="3" fill="none" marker-end="url(#down-arrow)"/>
+<text x="48" y="490" font-size="24" fill="#526777">系统调用</text>
+<rect x="30" y="500" width="324" height="85" rx="14" fill="#173249"/>
+<text x="54" y="535" font-size="27" font-weight="700" fill="#fff">一个宿主 Linux 内核</text>
+<text x="54" y="570" font-size="24" fill="#c1d8d0">调度进程、管理资源</text>
+<path d="M192 585V680" stroke="#607d74" stroke-width="3" marker-end="url(#down-arrow)"/>
+<rect x="30" y="698" width="324" height="76" rx="14" fill="#e4eee5"/>
+<text x="54" y="730" font-size="25" font-weight="700" fill="#173249">宿主硬件</text>
+<text x="54" y="761" font-size="24" fill="#526777">CPU · 内存 · 磁盘</text>
+<rect x="396" y="140" width="334" height="460" rx="18" fill="#eaf0ee" stroke="#607d74" stroke-width="2" stroke-dasharray="7 5"/>
+<text x="414" y="179" font-size="27" font-weight="700" fill="#173249">Docker 的 Linux VM</text>
+<rect x="411" y="202" width="304" height="242" rx="14" fill="#fff" stroke="#becfc8" stroke-width="2"/>
+<text x="430" y="241" font-size="27" font-weight="700" fill="#173249">容器：用户空间</text>
+<rect x="429" y="260" width="268" height="160" rx="10" fill="#e4eee5"/>
+<text x="447" y="301" font-size="26" font-weight="700" fill="#173249">Python / API 进程</text>
+<path d="M446 320H679" stroke="#becfc8" stroke-width="2"/>
+<text x="447" y="361" font-size="25" fill="#526777">同样的库与文件</text>
+<text x="447" y="400" font-size="25" fill="#526777">可再运行其他容器</text>
+<path d="M563 444V491" stroke="#607d74" stroke-width="3" marker-end="url(#down-arrow)"/>
+<rect x="411" y="500" width="304" height="85" rx="14" fill="#173249"/>
+<text x="433" y="535" font-size="27" font-weight="700" fill="#fff">VM 的 Linux 内核</text>
+<text x="433" y="570" font-size="24" fill="#c1d8d0">容器共用这个内核</text>
+<path d="M563 600V614" stroke="#607d74" stroke-width="3" marker-end="url(#down-arrow)"/>
+<rect x="396" y="625" width="334" height="54" rx="12" fill="#fff0e9"/>
+<text x="418" y="661" font-size="26" fill="#173249">macOS · 虚拟化层</text>
+<path d="M563 679V690" stroke="#607d74" stroke-width="3" marker-end="url(#down-arrow)"/>
+<rect x="396" y="698" width="334" height="76" rx="14" fill="#e4eee5"/>
+<text x="419" y="730" font-size="25" font-weight="700" fill="#173249">Mac 硬件</text>
+<text x="419" y="761" font-size="24" fill="#526777">CPU · 内存 · 磁盘</text>
+<text x="32" y="811" font-size="23" fill="#526777">原创简化图 · 省略网络与存储细节，只比较内核位置。</text>
+</svg>

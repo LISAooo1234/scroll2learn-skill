@@ -6,7 +6,7 @@
 
 <p>手机上先收集；有空时，让 AI 沿着作者的推理和例子，帮你把一条或一批内容讲明白。</p>
 
-<p><strong>An Agent Skill for learning from Douyin videos and Xiaohongshu notes.</strong><br />For Codex and Claude Code: real transcripts and note text, relevant image checks, batch inboxes, topic-based explanations, and opt-in learning alerts.</p>
+<p><strong>An Agent Skill for learning from Douyin videos and Xiaohongshu notes.</strong><br />For Codex and Claude Code: real transcripts and note text, relevant image checks, illustrated offline HTML lessons, batch inboxes, topic-based explanations, and opt-in learning alerts.</p>
 
 <p>
   <a href="LICENSE"><img src="https://img.shields.io/badge/License-MIT-67b99a?style=flat-square" alt="MIT License" /></a>
@@ -42,6 +42,10 @@ Scroll2Learn helps you turn saved knowledge videos, interview write-ups, and fra
 | **几天或一周积累的一批分享** | 找出共同主题，把观点和例子串起来，形成一次有主线的讲解；不同作者的分歧也会保留来源。 |
 
 <img src="assets/workflow.png" alt="流程插画：手机分享、口播或正文、疑点核对与知识讲解" width="100%" />
+
+正式学习默认交付一份可直接打开的 **HTML 学习页**：正文讲推理，图解展示机制和关系，具体例子帮助理解，并带可展开答案的自测。图、SVG 与样式都嵌在文件里，复制到其他电脑也能离线阅读；原文链接用于核验。你明确需要 Markdown 或 Obsidian 时仍可使用对应格式。
+
+[Docker HTML 教学样例](examples/learning-page/docker.html) 展示了容器与内核的结构对照、镜像变成进程的步骤、具体场景和自测。它是依据官方资料编写的教学补充，不是博主口播实测；下载该 HTML 后可直接用浏览器打开。
 
 你随时可以打断讲解：“这里我没听懂。”“换一个我做项目时会遇到的例子。”“这和上一条视频有什么关系？”
 
@@ -123,7 +127,7 @@ npx skills add LISAooo1234/scroll2learn-skill --skill scroll2learn -g
    | Codex | `~/.agents/skills/scroll2learn/`，或你的 Codex 已配置 skills 目录 |
    | Claude Code | `~/.claude/skills/scroll2learn/` |
 
-3. 确认 `SKILL.md` 位于该文件夹第一层，保留 `scripts/`、`references/` 和 `agents/`，让 Agent 重新发现技能。
+3. 确认 `SKILL.md` 位于该文件夹第一层，保留 `scripts/`、`references/`、`assets/` 和 `agents/`，让 Agent 重新发现技能。
 
 安装位置也可参考 [skills 支持的 Agent 列表](https://github.com/vercel-labs/skills/blob/main/docs/agents.md)。
 
@@ -135,6 +139,7 @@ npx skills add LISAooo1234/scroll2learn-skill --skill scroll2learn -g
 | --- | --- |
 | 图文正文、链接收集与去重 | 正文可通过网页读取；本地收件脚本只需 Python 标准库。 |
 | 音轨提取、对应时间截图 | Python 与 FFmpeg；也可由 `imageio-ffmpeg` 提供 FFmpeg。 |
+| HTML 学习页生成 | Python 标准库；图和样式内嵌，无需 Node.js、前端构建或在线 CDN。 |
 | 本地口播转录 | 默认 `small` 多语言模型、CPU `int8`；脚本内固定实测兼容的 `faster-whisper` / PyAV 依赖。模型首次下载，后续复用。 |
 
 已有 Python、FFmpeg 或转录环境可以直接复用。使用 `uv` 时，也可以只为当前步骤准备依赖：

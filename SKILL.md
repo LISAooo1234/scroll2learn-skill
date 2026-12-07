@@ -1,6 +1,6 @@
 ---
 name: scroll2learn
-description: Learn from saved Douyin videos and Xiaohongshu notes using real transcripts, text, and relevant images. Supports batches, interview write-ups, topic-based explanations, and explicitly configured learning alerts. 用于抖音知识视频、小红书图文面经与批量主题学习，不负责发帖或账号运营。
+description: Learn from saved Douyin videos and Xiaohongshu notes using real transcripts, text, and relevant images to create illustrated offline HTML lessons. Supports batches, interview write-ups, topic-based explanations, and explicitly configured learning alerts. 用于抖音知识视频、小红书图文面经与批量主题学习，不负责发帖或账号运营。
 ---
 
 # 碎片成课 · Scroll2Learn
@@ -26,8 +26,16 @@ description: Learn from saved Douyin videos and Xiaohongshu notes using real tra
 4. **控制转录范围。** 有问题/章节指向时先转录对应范围；首尾句未完或例子还没讲完，局部向前后补10–20秒，不从常识补写作者没读到的论证。需要通篇讲解时可以完整转录音轨，但全文留在文件中。不默认观看整片、逐秒截图、整片OCR，也不默认下载large模型。
 5. **少量读入上下文。** 先看章节或短时间索引，再读相关段落与必要前后文。初轮索引约 1,500 字、后续每次约 1,000–2,000 字可作参考；truncated时按next_offset继续同一范围，不能为省Token截掉关键论证。脚本摘句不是语义摘要，未处理范围不能凭索引补全。
 6. **有疑点才看画面。** 术语识别有误、作者说“看这张图”、公式/代码/对比图决定含义时，按口播时间取 1–3 张截图，仍不清楚再局部补取。只有音频时再取画面文件；封面不算讲解截图。
-7. **核验并讲解。** 先讲作者在说什么、例子怎样支持结论，再用适合用户的例子讲透。只对关键事实/引用查原始资料，技术内容优先论文或官方文档。面经区分作者遇到的题、通用知识与参考答法，不当成公司正式题库。输出及复用见 [讲解笔记](references/learning-notes.md)。
+7. **核验并讲解。** 先讲作者在说什么、例子怎样支持结论，再用适合用户的例子讲透。只对关键事实/引用查原始资料，技术内容优先论文或官方文档。面经区分作者遇到的题、通用知识与参考答法，不当成公司正式题库。正式学习交付默认生成有图解的单文件 HTML，质量与复用要求见 [图文学习页](references/learning-notes.md)。
 8. **明确实际覆盖。** 说明依据是正文、真实字幕还是机器口播，是否只处理部分时间段/图片。只拿到介绍、封面或论文时明确尚未读取视频讲解，不声称读过未处理部分。
+
+## 学习交付
+
+单篇讲解和批次小课默认交付可离线打开的 **learning-page.html**：解释正文、真正展示关系/机制的图解、作者或补充的具体例子、适用条件与可展开答案的自测。只列主题、要点或原文链接不算讲解；把文字装进彩色卡片也不算图解。先按 [图文学习页](references/learning-notes.md) 组织教学内容，再用渲染器稳定生成页面，不把旧 Markdown 原样换皮。
+
+图片、SVG 和样式内嵌，来源链接作为补充入口，换电脑不需要平台 App 或静态服务器。作者画面已有缓存时复用；没有可用图时画与论证对应的原创机制图，并标为学习补充，不为配图重新完整观看视频。原始正文/口播仍留私有缓存。
+
+用户明确要 Markdown/Obsidian 时按其格式；简单追问直接在聊天解释，无需每次生成新页。交付时聊天给本次核心解释和 HTML 文件链接，用宿主可用预览打开页面；生成失败不能把旧 MD 标记为新的 HTML 交付。
 
 ## 辅助工具
 
@@ -38,6 +46,7 @@ description: Learn from saved Douyin videos and Xiaohongshu notes using real tra
 - scripts/video_workflow.py outline：短时间索引与原始摘句。
 - scripts/video_workflow.py read：按关键词/时间只读需要的段落，默认不整份输出。
 - scripts/video_workflow.py frame：按时间取画面，默认单次最多 3 张并复用缓存。
+- scripts/render_learning_page.py：将讲解 JSON 和本地图解渲染为离线单文件 HTML；接口见 [页面输入](references/html-page-schema.md)，不需要前端依赖。
 - scripts/knowledge_inbox.py：从多条分享消息提取链接、本地入箱去重、查看待处理项、记录处理状态和导出。收集本身不请求内容平台。
 - scripts/watch_state.py：记录成功扫描的基线、新候选与通知状态，不把读取失败当作空列表。
 - scripts/notification_plan.py：仅为明确学习候选生成通知；空结果不调用发送接口，飞书默认预览并需明确配置目标和发送身份。

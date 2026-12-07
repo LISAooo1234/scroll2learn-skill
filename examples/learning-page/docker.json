@@ -1,0 +1,273 @@
+{
+  "title": "Debian 镜像，为什么不等于一台 Linux 电脑？",
+  "summary": "镜像提供程序和文件，容器是隔离进程，运行仍要用 Linux 内核。Linux 本机已有这个内核；Mac 用 Linux VM 提供。先沿图找内核，再看“文件怎样变成进程”。",
+  "coverage": "教学样例 · Agent 补充。仅据用户文字截图的主题与 Docker 官方文档展开，未读取博主完整口播；配图和 Python 场景为原创示例，命令未执行。适用于普通 Linux 容器。",
+  "sources": [
+    {
+      "id": "containers",
+      "title": "Docker 官方：容器、镜像与虚拟机",
+      "url": "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/",
+      "note": "核验容器是隔离进程、镜像提供文件，以及 Linux 内核与 Mac 上 VM 的关系。"
+    },
+    {
+      "id": "platforms",
+      "title": "Docker 官方：多平台镜像",
+      "url": "https://docs.docker.com/build/building/multi-platform/",
+      "note": "核验 OS/CPU 架构匹配、镜像变体选择与模拟执行的边界。"
+    },
+    {
+      "id": "ports",
+      "title": "Docker 官方：发布容器端口",
+      "url": "https://docs.docker.com/engine/network/port-publishing/",
+      "note": "核验宿主端口与容器端口映射。"
+    },
+    {
+      "id": "desktop-linux",
+      "title": "Docker 官方：Docker Desktop for Linux",
+      "url": "https://docs.docker.com/desktop/setup/install/linux/",
+      "note": "补充边界：Linux 上的 Docker Desktop 也使用 VM，不要与本机 Engine 混淆。"
+    }
+  ],
+  "sections": [
+    {
+      "id": "where-kernel",
+      "title": "先看图：Linux 与 Mac 的内核在哪里？",
+      "intro": "看图时先找最深色的“Linux 内核”，再往上看谁在使用它。左边和右边的应用材料可以相同，提供内核的位置却不同。",
+      "blocks": [
+        {
+          "type": "figure",
+          "file": "container-kernel.svg",
+          "alt": "对照 Linux 本机 Engine 与 Mac Docker Desktop 的容器、用户空间、内核和硬件层级",
+          "caption": "左侧的两个容器是假设例子，Debian 与 Alpine 文件环境分开，但汇入同一个宿主 Linux 内核。右侧的容器共用 Linux VM 内核，下方再经过 Mac 的虚拟化环境。",
+          "credit": "Agent 原创简化图；依据 Docker 官方文档。",
+          "source_ids": [
+            "containers"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "Linux 本机 Docker Engine 已经处在 Linux 上，所以可让容器使用现有的 Linux 内核。macOS 的内核不是 Linux 内核，不能直接作为普通 Linux 容器所需要的那层运行环境。Docker Desktop 因此管理一台 Linux VM，让容器在 VM 里运行。这里的组合是“一台 VM 内运行多个容器”，不是“一个容器对应一台 VM”。",
+          "source_ids": [
+            "containers"
+          ]
+        },
+        {
+          "type": "callout",
+          "title": "比较的是本机 Engine，而不是所有 Linux 安装方式",
+          "text": "Linux 上的 Docker Desktop 同样使用 VM。本图左侧明确指本机 Docker Engine；云端 Linux 主机本身也可能是 VM。判断时始终问：这个容器实际共用哪一个 Linux 内核？",
+          "tone": "note",
+          "source_ids": [
+            "desktop-linux"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "three-things",
+      "title": "再拆开三样东西：文件、进程、内核",
+      "intro": "“镜像里有 Debian”描述的是文件环境；“容器正在运行”描述的是进程状态。把两者当成同一件事，才会觉得每个容器都应该启动一套操作系统。",
+      "blocks": [
+        {
+          "type": "compare",
+          "headers": [
+            "你看到的东西",
+            "它实际提供什么",
+            "它不负责什么"
+          ],
+          "rows": [
+            [
+              "镜像",
+              "程序、依赖库、用户空间文件与启动配置",
+              "不会凭自己开始执行程序"
+            ],
+            [
+              "运行中的容器",
+              "隔离的进程、文件系统视图与可写层",
+              "通常不启动自己的内核"
+            ],
+            [
+              "Linux 内核",
+              "进程调度、内存管理、文件和网络等系统调用",
+              "不替你打包应用依赖"
+            ]
+          ],
+          "source_ids": [
+            "containers"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "假设我们把一个 Python API、它依赖的库和 Debian 的用户空间文件打成镜像。容器启动时，Python 能在自己的文件系统里找到这些材料。但读文件、申请内存、接收网络连接，还要向 Linux 内核发出请求。计算指令由 CPU 执行；内核负责调度和管理资源。文件齐全，和运行所需的内核齐全，是两个不同的问题。",
+          "source_ids": [
+            "containers"
+          ]
+        },
+        {
+          "type": "callout",
+          "title": "看到 Debian 文件，不等于启动了一个 Debian 内核",
+          "text": "容器里的 /etc/os-release 可描述镜像的用户空间发行版；进程实际使用哪个内核，要看运行它的 Linux 环境。两个容器可以拥有不同的用户空间文件，同时使用同一个内核。",
+          "tone": "note",
+          "source_ids": [
+            "containers"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "run-flow",
+      "title": "一次 docker run，到底启动了什么？",
+      "intro": "它把镜像中的启动材料变成一个正在运行的隔离进程。按下面这条链看，就不需要把容器想成“另开了一台完整电脑”。",
+      "blocks": [
+        {
+          "type": "figure",
+          "file": "image-to-process.svg",
+          "alt": "镜像文件经过容器环境准备，变成 Python 进程，进程通过系统调用使用 Linux 内核",
+          "caption": "这是启动与资源使用的简化链路，省略 Docker 的内部组件名称。箭头表示依赖和请求方向，不是每个 CPU 指令都走一次系统调用。",
+          "credit": "Agent 原创流程图。",
+          "source_ids": [
+            "containers"
+          ]
+        },
+        {
+          "type": "steps",
+          "items": [
+            {
+              "title": "镜像先把“要用什么”准备好",
+              "text": "提供 Python、程序文件、依赖库和启动命令。此时它仍是启动材料，不是运行中的应用。"
+            },
+            {
+              "title": "Docker 准备一个容器环境",
+              "text": "根据镜像建立文件系统视图、可写层和隔离视图，让这次运行与其他容器分开。"
+            },
+            {
+              "title": "启动命令变成真实进程",
+              "text": "Python 程序开始执行。它的计算由 CPU 执行，需要文件、内存和网络服务时，通过系统调用使用 Linux 内核。"
+            },
+            {
+              "title": "内核位置跟随运行环境",
+              "text": "本机 Linux Engine 使用宿主 Linux 内核；Mac Docker Desktop 中的 Linux 容器使用 VM 的 Linux 内核。镜像没有替每个容器启动新内核。"
+            }
+          ],
+          "source_ids": [
+            "containers"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "例如，API 收到一个“读取配置”的请求。容器里的 Python 能看到的是该容器的配置文件路径；真正完成文件读取的能力来自内核。换一份镜像可以改变 Python 版本和配置文件，换一个 Linux 运行环境则可能改变它使用的内核。二者影响应用的不同部分。",
+          "source_ids": [
+            "containers"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "cpu",
+      "title": "文件与内核都有了，为什么还要匹配 CPU？",
+      "intro": "程序文件里最终有机器指令。操作系统类型合适，并不保证这些指令也适合当前 CPU。",
+      "blocks": [
+        {
+          "type": "compare",
+          "headers": [
+            "平台标识",
+            "通常表示什么",
+            "运行时要检查什么"
+          ],
+          "rows": [
+            [
+              "linux/amd64",
+              "Linux 用户空间 + x86-64 架构程序",
+              "Linux 内核，以及能原生执行或模拟这些指令的环境"
+            ],
+            [
+              "linux/arm64",
+              "Linux 用户空间 + ARM64 架构程序",
+              "Linux 内核，以及 ARM64 或相应模拟环境"
+            ]
+          ],
+          "source_ids": [
+            "platforms"
+          ]
+        },
+        {
+          "type": "text",
+          "text": "多平台镜像不是“同一份二进制万能通用”。同一个镜像名可以指向多个平台变体；拉取时，Docker 按目标环境选择相应的一份。假设团队同时使用 Apple Silicon Mac 和 x86-64 Linux 服务器，前者通常选择 linux/arm64，后者选择 linux/amd64。两份都实现同一个应用，却可能含不同架构的程序文件。",
+          "source_ids": [
+            "platforms"
+          ]
+        },
+        {
+          "type": "callout",
+          "title": "模拟可以跨架构，但不等于没有成本",
+          "text": "通过模拟执行非原生架构，是另一条可选路径；多平台构建还可使用多台原生构建节点或交叉编译。容器本身没有消除 OS 与 CPU 的兼容要求。",
+          "tone": "note",
+          "source_ids": [
+            "platforms"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "try-example",
+      "title": "用一个小例子，把区别落到眼前",
+      "intro": "以下是可自行运行的教学命令，不是本页声称已经执行的结果。需要机器上已有可用 Docker；镜像首次使用可能需要下载。",
+      "blocks": [
+        {
+          "type": "code",
+          "language": "shell",
+          "text": "docker run --rm python:3.12-slim \\\n  python -c \"import platform; print(platform.system(), platform.machine())\""
+        },
+        {
+          "type": "text",
+          "text": "即使在 Mac 上运行，Linux 容器中的 platform.system() 仍应体现 Linux，而不是 macOS：Python 运行在 Docker 的 Linux 环境里。架构字段则随所选镜像和执行环境变化，不能从“我是 Mac 用户”直接推断成一个固定值。这个命令观察的是容器进程的环境，不是宿主桌面系统的名称。",
+          "source_ids": [
+            "containers",
+            "platforms"
+          ]
+        },
+        {
+          "type": "code",
+          "language": "shell",
+          "text": "docker run --rm -p 127.0.0.1:8000:8000 python:3.12-slim \\\n  python -m http.server 8000"
+        },
+        {
+          "type": "text",
+          "text": "再从这台电脑的浏览器打开 http://127.0.0.1:8000。请求经过已发布的端口到达容器里的 Python HTTP 服务；Python、库和文件在容器环境中，网络能力仍依赖内核与 Docker 配置的网络路径。这里演示的是 HTTP 服务，不是完整业务 API。按 Ctrl+C 可结束这次前台运行。",
+          "source_ids": [
+            "ports"
+          ]
+        }
+      ]
+    },
+    {
+      "id": "check",
+      "title": "合上图，试着自己讲一遍",
+      "intro": "先回答，再展开参考答案。能指出“材料在哪里、进程在哪里、内核在哪里”，比背住术语更有用。",
+      "blocks": [
+        {
+          "type": "quiz",
+          "question": "两个 Linux 容器分别用 Debian 和 Alpine 的用户空间文件，它们必须分别启动两个内核吗？",
+          "hint": "把图里的应用材料与最深色的内核层分开看。",
+          "answer": "不需要。它们可以拥有各自的文件、库和隔离视图，同时共用运行环境提供的同一个 Linux 内核。不同的用户空间发行版不等于不同的正在运行的内核。"
+        },
+        {
+          "type": "quiz",
+          "question": "Mac 上运行一个 Linux 容器时，为什么不是直接用 macOS 内核？",
+          "hint": "普通 Linux 容器需要什么类型的内核接口？",
+          "answer": "普通 Linux 容器需要 Linux 内核环境。Docker Desktop 在 Mac 上管理 Linux VM，容器运行在 VM 内并使用其中的 Linux 内核；macOS 位于这台 VM 的底下。"
+        },
+        {
+          "type": "quiz",
+          "question": "同一个多平台镜像名能在 ARM64 和 x86-64 上使用，说明二者执行的是同一份机器指令吗？",
+          "hint": "“同一个名字”和“同一份平台变体”是两回事。",
+          "answer": "不能这样推断。镜像名可指向多个平台变体，Docker 根据目标环境选择相应版本；也可能明确使用模拟。平台适配没有被镜像名自动消除。"
+        },
+        {
+          "type": "quiz",
+          "question": "如果 Python 版本没变，但 Linux 运行环境换了，哪个层面可能发生变化？",
+          "answer": "镜像中的 Python 和依赖文件可以保持相同，但运行时共用的 Linux 内核可能变化。排查问题时，应同时看应用文件环境、实际内核和目标 CPU 架构，不能只检查镜像名称。"
+        }
+      ]
+    }
+  ]
+}

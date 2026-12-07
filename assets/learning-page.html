@@ -1,0 +1,47 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>$title · 碎片成课</title>
+<style>
+:root{--ink:#183247;--muted:#597080;--paper:#fbf8f1;--line:#dce2de;--accent:#ba573d;--green:#dcebdc}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:30px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:18px;line-height:1.85}
+a{color:#356f77;text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:var(--accent)}
+.page{max-width:1180px;margin:auto;padding:54px 40px 70px}.brand{font-size:13px;letter-spacing:2px;color:var(--muted);font-weight:700}
+header{max-width:900px;margin:0 0 30px}h1{font-size:clamp(32px,4.5vw,52px);line-height:1.25;letter-spacing:-1px;margin:16px 0 22px;font-weight:750}
+.summary{font-size:21px;line-height:1.8;margin:0;color:#395669;max-width:850px}.coverage{margin-top:20px;color:var(--muted);font-size:14px}.coverage summary{cursor:pointer;display:list-item}.coverage p{margin:8px 0;padding-left:18px}
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:40px;align-items:start}
+.toc{position:sticky;top:30px;border-top:2px solid var(--ink);padding-top:14px;font-size:15px;line-height:1.5}
+.toc-label,.toc summary{font-size:12px;font-weight:700;letter-spacing:2px;color:var(--muted)}.toc-mobile{display:none}.toc summary{cursor:pointer}
+.toc ol{padding:0;list-style:none}.toc li{margin:15px 0}.toc a{display:flex;gap:10px;color:var(--muted);text-decoration:none}.toc a:hover{color:var(--accent)}.toc a span{font-size:12px;color:var(--accent);padding-top:2px}.toc .sources-link{font-size:13px;border-top:1px solid var(--line);padding-top:12px}
+main{min-width:0}.lesson-section{margin-bottom:54px}.section-heading{display:flex;align-items:baseline;gap:14px;border-top:1px solid var(--line);padding-top:22px;margin-bottom:18px}.section-number{font-size:14px;font-weight:750;color:var(--accent)}
+h2{font-size:28px;line-height:1.4;margin:0}h3{font-size:19px;line-height:1.6;margin:0 0 8px}.section-intro{font-size:18px;color:var(--muted)}
+p{margin:16px 0;overflow-wrap:anywhere}.prose-list{padding-left:24px}.prose-list li{margin:8px 0}
+figure{margin:28px 0 16px}.figure-stage{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px}.figure-stage svg{display:block;width:100%;height:auto;min-width:620px}.figure-stage img{display:block;max-width:100%;height:auto;margin:auto}
+figcaption{font-size:13px;line-height:1.7;color:var(--muted);margin-top:10px}.figure-credit{font-weight:700;color:var(--ink);margin-right:7px}.citations{font-size:12px;line-height:1.8;color:var(--muted);margin:-4px 0 18px}.citations a{color:var(--muted)}
+.steps{list-style:none;padding:0;margin:24px 0}.steps li{display:flex;gap:17px;padding-bottom:20px}.steps li:last-child{padding-bottom:0}.step-number{flex:0 0 29px;height:29px;border-radius:50%;background:var(--green);display:flex;justify-content:center;align-items:center;font-size:14px;font-weight:700;margin-top:4px}.steps li>div{min-width:0}.steps p{margin:0}
+.table-scroll{max-width:100%;overflow-x:auto;margin:24px 0}table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.7;min-width:550px}th,td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}thead th{background:#e9efea;font-size:14px}tbody th{font-weight:650;width:20%}
+.callout{border-left:3px solid #789886;background:#edf2ea;padding:17px 22px;margin:25px 0}.callout p{margin:0}.callout.warning{border-color:#c7674e;background:#f8ede6}.callout.neutral{background:#edf1f3;border-color:#8196a3}
+.code-label{font-size:12px;font-weight:700;letter-spacing:1px;margin-top:24px;color:var(--muted)}pre{overflow-x:auto;background:#183247;color:#f2f4ed;padding:20px;border-radius:8px;font-size:14px;line-height:1.7;margin:7px 0 24px}code{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace}
+.quiz{padding:22px 0;border-top:1px dashed var(--line)}.quiz details{border-left:2px solid #bbcebd;padding-left:16px;font-size:16px}.quiz summary{cursor:pointer;color:#356f77}.quiz-answer{margin-top:14px}.quiz-hint{font-size:15px;color:var(--muted)}
+.source-section{border-top:1px solid var(--line);padding-top:24px;margin-top:50px}.source-section h2{font-size:22px}.sources{list-style:none;padding:0;font-size:14px;line-height:1.7}.sources li{display:flex;gap:12px;margin:18px 0}.source-number{color:var(--accent);font-size:12px;padding-top:3px}.sources li>div{min-width:0}.sources p{font-size:13px;color:var(--muted);margin:4px 0}
+footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:18px}
+@media(max-width:800px){.page{padding:32px 23px 50px}.layout{grid-template-columns:1fr;gap:24px}.toc{position:static;padding-top:10px}.toc-desktop{display:none}.toc-mobile{display:block}.toc ol{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0}.toc li{margin:0}.toc .sources-link{border:0;padding:0;margin:8px 0}.toc a{font-size:13px}.summary{font-size:19px}.lesson-section{margin-bottom:40px}}
+@media(max-width:480px){body{font-size:17px;line-height:1.85}.page{padding:26px 18px 42px}h1{font-size:32px;letter-spacing:-.5px}h2{font-size:24px}.section-heading{gap:10px}.summary{font-size:18px}.figure-stage{padding:8px}.figure-stage svg{min-width:620px}.callout{padding:15px 17px}.steps li{gap:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{body{font-size:11pt;background:#fff;color:#111}.page{max-width:none;padding:0}header{max-width:none}h1{font-size:26pt}.summary{font-size:12pt}.layout{display:block}.toc,footer{display:none}.coverage{display:block;font-size:9pt}.coverage p{display:block}.lesson-section{margin-bottom:25px}.section-heading{padding-top:14px}h2{font-size:17pt}h3{font-size:12pt}.figure-stage{overflow:visible;padding:0;border:0}.figure-stage svg{min-width:0;width:100%}.table-scroll{overflow:visible}table{min-width:0;font-size:10pt}pre{white-space:pre-wrap;overflow:visible;background:#f1f1f1;color:#111}.quiz details>.quiz-answer{display:block}.quiz summary{display:none}.callout,figure,.quiz{break-inside:avoid}a{color:inherit}.sources{font-size:9pt}}
+</style>
+</head>
+<body>
+<div class="page">
+<header><div class="brand">SCROLL2LEARN · 碎片成课</div><h1>$title</h1><p class="summary">$summary</p>
+<details class="coverage"><summary>本页依据与实际覆盖范围</summary><p>$coverage</p></details></header>
+<div class="layout"><nav class="toc" aria-label="本页目录"><div class="toc-desktop"><div class="toc-label">沿着这个问题学</div><ol>$toc</ol><p class="sources-link"><a href="#sources">材料与来源 ↓</a></p></div><details class="toc-mobile"><summary>本页目录 · 点击展开</summary><ol>$toc</ol><p class="sources-link"><a href="#sources">材料与来源 ↓</a></p></details></nav>
+<main>$sections<section class="source-section" id="sources"><h2>材料与来源</h2><ol class="sources">$sources</ol></section></main></div>
+<footer>碎片成课 · 留下作者的思路，也练习用自己的话解释。</footer>
+</div>
+</body>
+</html>

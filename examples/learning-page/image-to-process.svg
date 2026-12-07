@@ -1,0 +1,38 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="760" height="880" viewBox="0 0 760 880" role="img" aria-labelledby="process-title process-desc" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif">
+<title id="process-title">从镜像文件到正在运行的Python进程</title>
+<desc id="process-desc">镜像提供只读文件和默认命令，Docker据此准备容器文件系统、隔离视图和可写层，再启动Python进程。进程读取文件和收发网络时通过系统调用请求Linux内核，内核管理CPU、内存、磁盘和网络。镜像不是正在运行的系统，容器启动也不等于另启动一套内核。</desc>
+<defs><marker id="flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#607d74"/></marker></defs>
+<rect width="760" height="880" rx="18" fill="#f8f5ee"/>
+<text x="32" y="55" font-size="30" font-weight="700" fill="#173249">docker run：文件变成运行中的进程。</text>
+<path d="M96 169V708" stroke="#ccd9d2" stroke-width="5"/>
+<circle cx="96" cy="152" r="25" fill="#ed8b70"/>
+<text x="96" y="163" text-anchor="middle" font-size="28" font-weight="700" fill="#173249">1</text>
+<rect x="154" y="105" width="558" height="118" rx="14" fill="#fff" stroke="#d3d9d3" stroke-width="2"/>
+<path d="M181 143H223M181 156H223M181 169H216" stroke="#607d74" stroke-width="5" stroke-linecap="round"/>
+<text x="246" y="149" font-size="30" font-weight="700" fill="#173249">镜像：启动材料</text>
+<text x="181" y="193" font-size="26" fill="#526777">Python + 库 + 程序文件 + 启动命令</text>
+<path d="M433 226V257" stroke="#607d74" stroke-width="3" marker-end="url(#flow-arrow)"/>
+<circle cx="96" cy="319" r="25" fill="#b9d7c4"/>
+<text x="96" y="330" text-anchor="middle" font-size="28" font-weight="700" fill="#173249">2</text>
+<rect x="154" y="270" width="558" height="118" rx="14" fill="#fff" stroke="#d3d9d3" stroke-width="2"/>
+<rect x="181" y="301" width="42" height="29" rx="5" fill="#e4eee5" stroke="#607d74" stroke-width="2"/>
+<text x="246" y="314" font-size="30" font-weight="700" fill="#173249">容器：准备运行环境</text>
+<text x="181" y="358" font-size="26" fill="#526777">文件系统 + 可写层 + 隔离视图</text>
+<path d="M433 391V422" stroke="#607d74" stroke-width="3" marker-end="url(#flow-arrow)"/>
+<circle cx="96" cy="484" r="25" fill="#ed8b70"/>
+<text x="96" y="495" text-anchor="middle" font-size="28" font-weight="700" fill="#173249">3</text>
+<rect x="154" y="435" width="558" height="118" rx="14" fill="#fff" stroke="#d3d9d3" stroke-width="2"/>
+<path d="M189 461L218 478L189 495Z" fill="#ed8b70"/>
+<text x="246" y="479" font-size="30" font-weight="700" fill="#173249">进程：Python 真正开始执行</text>
+<text x="181" y="523" font-size="26" fill="#526777">读文件 / 收请求 / 计算 / 返回响应</text>
+<path d="M433 556V606" stroke="#607d74" stroke-width="3" marker-end="url(#flow-arrow)"/>
+<text x="453" y="592" font-size="24" fill="#526777">系统调用</text>
+<circle cx="96" cy="674" r="25" fill="#b9d7c4"/>
+<text x="96" y="685" text-anchor="middle" font-size="28" font-weight="700" fill="#173249">4</text>
+<rect x="154" y="619" width="558" height="118" rx="14" fill="#173249"/>
+<text x="181" y="663" font-size="30" font-weight="700" fill="#fff">Linux 内核：调度并管理资源</text>
+<text x="181" y="707" font-size="26" fill="#c1d8d0">CPU 调度 · 内存 · 磁盘 · 网络</text>
+<path d="M433 740V772" stroke="#607d74" stroke-width="3" marker-end="url(#flow-arrow)"/>
+<rect x="154" y="785" width="558" height="55" rx="12" fill="#e4eee5"/>
+<text x="181" y="821" font-size="26" fill="#173249">硬件在底层；它没有被装进镜像。</text>
+</svg>

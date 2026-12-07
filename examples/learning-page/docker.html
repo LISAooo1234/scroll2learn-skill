@@ -1,0 +1,139 @@
+<!doctype html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Debian 镜像，为什么不等于一台 Linux 电脑？ · 碎片成课</title>
+<style>
+:root{--ink:#183247;--muted:#597080;--paper:#fbf8f1;--line:#dce2de;--accent:#ba573d;--green:#dcebdc}
+*{box-sizing:border-box}html{scroll-behavior:smooth;scroll-padding-top:30px}
+body{margin:0;background:var(--paper);color:var(--ink);font-family:-apple-system,BlinkMacSystemFont,"Segoe UI","PingFang SC","Microsoft YaHei",sans-serif;font-size:18px;line-height:1.85}
+a{color:#356f77;text-decoration-thickness:1px;text-underline-offset:4px}a:hover{color:var(--accent)}
+.page{max-width:1180px;margin:auto;padding:54px 40px 70px}.brand{font-size:13px;letter-spacing:2px;color:var(--muted);font-weight:700}
+header{max-width:900px;margin:0 0 30px}h1{font-size:clamp(32px,4.5vw,52px);line-height:1.25;letter-spacing:-1px;margin:16px 0 22px;font-weight:750}
+.summary{font-size:21px;line-height:1.8;margin:0;color:#395669;max-width:850px}.coverage{margin-top:20px;color:var(--muted);font-size:14px}.coverage summary{cursor:pointer;display:list-item}.coverage p{margin:8px 0;padding-left:18px}
+.layout{display:grid;grid-template-columns:210px minmax(0,1fr);gap:40px;align-items:start}
+.toc{position:sticky;top:30px;border-top:2px solid var(--ink);padding-top:14px;font-size:15px;line-height:1.5}
+.toc-label,.toc summary{font-size:12px;font-weight:700;letter-spacing:2px;color:var(--muted)}.toc-mobile{display:none}.toc summary{cursor:pointer}
+.toc ol{padding:0;list-style:none}.toc li{margin:15px 0}.toc a{display:flex;gap:10px;color:var(--muted);text-decoration:none}.toc a:hover{color:var(--accent)}.toc a span{font-size:12px;color:var(--accent);padding-top:2px}.toc .sources-link{font-size:13px;border-top:1px solid var(--line);padding-top:12px}
+main{min-width:0}.lesson-section{margin-bottom:54px}.section-heading{display:flex;align-items:baseline;gap:14px;border-top:1px solid var(--line);padding-top:22px;margin-bottom:18px}.section-number{font-size:14px;font-weight:750;color:var(--accent)}
+h2{font-size:28px;line-height:1.4;margin:0}h3{font-size:19px;line-height:1.6;margin:0 0 8px}.section-intro{font-size:18px;color:var(--muted)}
+p{margin:16px 0;overflow-wrap:anywhere}.prose-list{padding-left:24px}.prose-list li{margin:8px 0}
+figure{margin:28px 0 16px}.figure-stage{overflow-x:auto;border:1px solid var(--line);border-radius:10px;background:#fff;padding:12px}.figure-stage svg{display:block;width:100%;height:auto;min-width:620px}.figure-stage img{display:block;max-width:100%;height:auto;margin:auto}
+figcaption{font-size:13px;line-height:1.7;color:var(--muted);margin-top:10px}.figure-credit{font-weight:700;color:var(--ink);margin-right:7px}.citations{font-size:12px;line-height:1.8;color:var(--muted);margin:-4px 0 18px}.citations a{color:var(--muted)}
+.steps{list-style:none;padding:0;margin:24px 0}.steps li{display:flex;gap:17px;padding-bottom:20px}.steps li:last-child{padding-bottom:0}.step-number{flex:0 0 29px;height:29px;border-radius:50%;background:var(--green);display:flex;justify-content:center;align-items:center;font-size:14px;font-weight:700;margin-top:4px}.steps li>div{min-width:0}.steps p{margin:0}
+.table-scroll{max-width:100%;overflow-x:auto;margin:24px 0}table{width:100%;border-collapse:collapse;font-size:16px;line-height:1.7;min-width:550px}th,td{padding:14px 16px;border-bottom:1px solid var(--line);vertical-align:top;text-align:left}thead th{background:#e9efea;font-size:14px}tbody th{font-weight:650;width:20%}
+.callout{border-left:3px solid #789886;background:#edf2ea;padding:17px 22px;margin:25px 0}.callout p{margin:0}.callout.warning{border-color:#c7674e;background:#f8ede6}.callout.neutral{background:#edf1f3;border-color:#8196a3}
+.code-label{font-size:12px;font-weight:700;letter-spacing:1px;margin-top:24px;color:var(--muted)}pre{overflow-x:auto;background:#183247;color:#f2f4ed;padding:20px;border-radius:8px;font-size:14px;line-height:1.7;margin:7px 0 24px}code{font-family:ui-monospace,"SFMono-Regular",Consolas,monospace}
+.quiz{padding:22px 0;border-top:1px dashed var(--line)}.quiz details{border-left:2px solid #bbcebd;padding-left:16px;font-size:16px}.quiz summary{cursor:pointer;color:#356f77}.quiz-answer{margin-top:14px}.quiz-hint{font-size:15px;color:var(--muted)}
+.source-section{border-top:1px solid var(--line);padding-top:24px;margin-top:50px}.source-section h2{font-size:22px}.sources{list-style:none;padding:0;font-size:14px;line-height:1.7}.sources li{display:flex;gap:12px;margin:18px 0}.source-number{color:var(--accent);font-size:12px;padding-top:3px}.sources li>div{min-width:0}.sources p{font-size:13px;color:var(--muted);margin:4px 0}
+footer{font-size:12px;color:var(--muted);border-top:1px solid var(--line);margin-top:40px;padding-top:18px}
+@media(max-width:800px){.page{padding:32px 23px 50px}.layout{grid-template-columns:1fr;gap:24px}.toc{position:static;padding-top:10px}.toc-desktop{display:none}.toc-mobile{display:block}.toc ol{display:flex;flex-wrap:wrap;gap:8px 18px;margin:10px 0}.toc li{margin:0}.toc .sources-link{border:0;padding:0;margin:8px 0}.toc a{font-size:13px}.summary{font-size:19px}.lesson-section{margin-bottom:40px}}
+@media(max-width:480px){body{font-size:17px;line-height:1.85}.page{padding:26px 18px 42px}h1{font-size:32px;letter-spacing:-.5px}h2{font-size:24px}.section-heading{gap:10px}.summary{font-size:18px}.figure-stage{padding:8px}.figure-stage svg{min-width:620px}.callout{padding:15px 17px}.steps li{gap:12px}}
+@media(prefers-reduced-motion:reduce){html{scroll-behavior:auto}}
+@media print{body{font-size:11pt;background:#fff;color:#111}.page{max-width:none;padding:0}header{max-width:none}h1{font-size:26pt}.summary{font-size:12pt}.layout{display:block}.toc,footer{display:none}.coverage{display:block;font-size:9pt}.coverage p{display:block}.lesson-section{margin-bottom:25px}.section-heading{padding-top:14px}h2{font-size:17pt}h3{font-size:12pt}.figure-stage{overflow:visible;padding:0;border:0}.figure-stage svg{min-width:0;width:100%}.table-scroll{overflow:visible}table{min-width:0;font-size:10pt}pre{white-space:pre-wrap;overflow:visible;background:#f1f1f1;color:#111}.quiz details>.quiz-answer{display:block}.quiz summary{display:none}.callout,figure,.quiz{break-inside:avoid}a{color:inherit}.sources{font-size:9pt}}
+</style>
+</head>
+<body>
+<div class="page">
+<header><div class="brand">SCROLL2LEARN · 碎片成课</div><h1>Debian 镜像，为什么不等于一台 Linux 电脑？</h1><p class="summary">镜像提供程序和文件，容器是隔离进程，运行仍要用 Linux 内核。Linux 本机已有这个内核；Mac 用 Linux VM 提供。先沿图找内核，再看“文件怎样变成进程”。</p>
+<details class="coverage"><summary>本页依据与实际覆盖范围</summary><p>教学样例 · Agent 补充。仅据用户文字截图的主题与 Docker 官方文档展开，未读取博主完整口播；配图和 Python 场景为原创示例，命令未执行。适用于普通 Linux 容器。</p></details></header>
+<div class="layout"><nav class="toc" aria-label="本页目录"><div class="toc-desktop"><div class="toc-label">沿着这个问题学</div><ol><li><a href="#where-kernel"><span>01</span>先看图：Linux 与 Mac 的内核在哪里？</a></li><li><a href="#three-things"><span>02</span>再拆开三样东西：文件、进程、内核</a></li><li><a href="#run-flow"><span>03</span>一次 docker run，到底启动了什么？</a></li><li><a href="#cpu"><span>04</span>文件与内核都有了，为什么还要匹配 CPU？</a></li><li><a href="#try-example"><span>05</span>用一个小例子，把区别落到眼前</a></li><li><a href="#check"><span>06</span>合上图，试着自己讲一遍</a></li></ol><p class="sources-link"><a href="#sources">材料与来源 ↓</a></p></div><details class="toc-mobile"><summary>本页目录 · 点击展开</summary><ol><li><a href="#where-kernel"><span>01</span>先看图：Linux 与 Mac 的内核在哪里？</a></li><li><a href="#three-things"><span>02</span>再拆开三样东西：文件、进程、内核</a></li><li><a href="#run-flow"><span>03</span>一次 docker run，到底启动了什么？</a></li><li><a href="#cpu"><span>04</span>文件与内核都有了，为什么还要匹配 CPU？</a></li><li><a href="#try-example"><span>05</span>用一个小例子，把区别落到眼前</a></li><li><a href="#check"><span>06</span>合上图，试着自己讲一遍</a></li></ol><p class="sources-link"><a href="#sources">材料与来源 ↓</a></p></details></nav>
+<main><section id="where-kernel" class="lesson-section"><div class="section-heading"><span class="section-number">01</span><h2>先看图：Linux 与 Mac 的内核在哪里？</h2></div><p class="section-intro">看图时先找最深色的“Linux 内核”，再往上看谁在使用它。左边和右边的应用材料可以相同，提供内核的位置却不同。</p><figure id="figure-1"><div class="figure-stage"><svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 760 830" role="img" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif" aria-label="对照 Linux 本机 Engine 与 Mac Docker Desktop 的容器、用户空间、内核和硬件层级">
+<title id="fig1-kernel-title">Linux本机容器与Mac Docker Desktop的内核位置</title>
+<desc id="fig1-kernel-desc">左侧为Linux本机Docker Engine：Python和数据库容器携带自己的用户空间文件，共用宿主Linux内核。右侧为Mac Docker Desktop：容器运行在Linux虚拟机内，共用虚拟机的Linux内核，底下才是macOS和Mac硬件。图中的镜像没有单独的内核。</desc>
+<defs><marker id="fig1-down-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#607d74" /></marker></defs>
+<rect width="760" height="830" rx="18" fill="#f8f5ee" />
+<text x="32" y="54" font-size="30" font-weight="700" fill="#173249">镜像带文件；内核在下面。</text>
+<text x="32" y="103" font-size="26" font-weight="700" fill="#173249">Linux · 本机 Engine</text>
+<text x="410" y="103" font-size="26" font-weight="700" fill="#173249">Mac · Docker Desktop</text>
+<rect x="30" y="140" width="324" height="304" rx="16" fill="#fff" stroke="#becfc8" stroke-width="2" />
+<text x="48" y="179" font-size="27" font-weight="700" fill="#173249">容器：各自的用户空间</text>
+<rect x="46" y="202" width="139" height="222" rx="12" fill="#e4eee5" />
+<rect x="199" y="202" width="139" height="222" rx="12" fill="#fff0e9" />
+<text x="61" y="241" font-size="24" fill="#173249" font-weight="700">Python</text>
+<text x="61" y="278" font-size="24" fill="#173249">API进程</text>
+<path d="M60 299H170" stroke="#becfc8" stroke-width="2" />
+<text x="61" y="338" font-size="24" fill="#526777">库 / 文件</text>
+<text x="61" y="376" font-size="24" fill="#526777">Debian</text>
+<text x="214" y="241" font-size="24" fill="#173249" font-weight="700">数据库</text>
+<text x="214" y="278" font-size="24" fill="#173249">DB进程</text>
+<path d="M214 299H324" stroke="#dacfc7" stroke-width="2" />
+<text x="214" y="338" font-size="24" fill="#526777">库 / 文件</text>
+<text x="214" y="376" font-size="24" fill="#526777">Alpine</text>
+<path d="M115 444V467H268V444" stroke="#607d74" stroke-width="3" fill="none" />
+<path d="M192 467V491" stroke="#607d74" stroke-width="3" fill="none" marker-end="url(#fig1-down-arrow)" />
+<text x="48" y="490" font-size="24" fill="#526777">系统调用</text>
+<rect x="30" y="500" width="324" height="85" rx="14" fill="#173249" />
+<text x="54" y="535" font-size="27" font-weight="700" fill="#fff">一个宿主 Linux 内核</text>
+<text x="54" y="570" font-size="24" fill="#c1d8d0">调度进程、管理资源</text>
+<path d="M192 585V680" stroke="#607d74" stroke-width="3" marker-end="url(#fig1-down-arrow)" />
+<rect x="30" y="698" width="324" height="76" rx="14" fill="#e4eee5" />
+<text x="54" y="730" font-size="25" font-weight="700" fill="#173249">宿主硬件</text>
+<text x="54" y="761" font-size="24" fill="#526777">CPU · 内存 · 磁盘</text>
+<rect x="396" y="140" width="334" height="460" rx="18" fill="#eaf0ee" stroke="#607d74" stroke-width="2" stroke-dasharray="7 5" />
+<text x="414" y="179" font-size="27" font-weight="700" fill="#173249">Docker 的 Linux VM</text>
+<rect x="411" y="202" width="304" height="242" rx="14" fill="#fff" stroke="#becfc8" stroke-width="2" />
+<text x="430" y="241" font-size="27" font-weight="700" fill="#173249">容器：用户空间</text>
+<rect x="429" y="260" width="268" height="160" rx="10" fill="#e4eee5" />
+<text x="447" y="301" font-size="26" font-weight="700" fill="#173249">Python / API 进程</text>
+<path d="M446 320H679" stroke="#becfc8" stroke-width="2" />
+<text x="447" y="361" font-size="25" fill="#526777">同样的库与文件</text>
+<text x="447" y="400" font-size="25" fill="#526777">可再运行其他容器</text>
+<path d="M563 444V491" stroke="#607d74" stroke-width="3" marker-end="url(#fig1-down-arrow)" />
+<rect x="411" y="500" width="304" height="85" rx="14" fill="#173249" />
+<text x="433" y="535" font-size="27" font-weight="700" fill="#fff">VM 的 Linux 内核</text>
+<text x="433" y="570" font-size="24" fill="#c1d8d0">容器共用这个内核</text>
+<path d="M563 600V614" stroke="#607d74" stroke-width="3" marker-end="url(#fig1-down-arrow)" />
+<rect x="396" y="625" width="334" height="54" rx="12" fill="#fff0e9" />
+<text x="418" y="661" font-size="26" fill="#173249">macOS · 虚拟化层</text>
+<path d="M563 679V690" stroke="#607d74" stroke-width="3" marker-end="url(#fig1-down-arrow)" />
+<rect x="396" y="698" width="334" height="76" rx="14" fill="#e4eee5" />
+<text x="419" y="730" font-size="25" font-weight="700" fill="#173249">Mac 硬件</text>
+<text x="419" y="761" font-size="24" fill="#526777">CPU · 内存 · 磁盘</text>
+<text x="32" y="811" font-size="23" fill="#526777">原创简化图 · 省略网络与存储细节，只比较内核位置。</text>
+</svg></div><figcaption><span class="figure-credit">Agent 原创简化图；依据 Docker 官方文档。</span> 左侧的两个容器是假设例子，Debian 与 Alpine 文件环境分开，但汇入同一个宿主 Linux 内核。右侧的容器共用 Linux VM 内核，下方再经过 Mac 的虚拟化环境。</figcaption></figure><div class="citations">依据：<a href="#source-containers">Docker 官方：容器、镜像与虚拟机</a></div><p>Linux 本机 Docker Engine 已经处在 Linux 上，所以可让容器使用现有的 Linux 内核。macOS 的内核不是 Linux 内核，不能直接作为普通 Linux 容器所需要的那层运行环境。Docker Desktop 因此管理一台 Linux VM，让容器在 VM 里运行。这里的组合是“一台 VM 内运行多个容器”，不是“一个容器对应一台 VM”。</p><div class="citations">依据：<a href="#source-containers">Docker 官方：容器、镜像与虚拟机</a></div><aside class="callout note"><h3>比较的是本机 Engine，而不是所有 Linux 安装方式</h3><p>Linux 上的 Docker Desktop 同样使用 VM。本图左侧明确指本机 Docker Engine；云端 Linux 主机本身也可能是 VM。判断时始终问：这个容器实际共用哪一个 Linux 内核？</p></aside><div class="citations">依据：<a href="#source-desktop-linux">Docker 官方：Docker Desktop for Linux</a></div></section><section id="three-things" class="lesson-section"><div class="section-heading"><span class="section-number">02</span><h2>再拆开三样东西：文件、进程、内核</h2></div><p class="section-intro">“镜像里有 Debian”描述的是文件环境；“容器正在运行”描述的是进程状态。把两者当成同一件事，才会觉得每个容器都应该启动一套操作系统。</p><div class="table-scroll"><table><thead><tr><th scope="col">你看到的东西</th><th scope="col">它实际提供什么</th><th scope="col">它不负责什么</th></tr></thead><tbody><tr><th scope="row">镜像</th><td>程序、依赖库、用户空间文件与启动配置</td><td>不会凭自己开始执行程序</td></tr><tr><th scope="row">运行中的容器</th><td>隔离的进程、文件系统视图与可写层</td><td>通常不启动自己的内核</td></tr><tr><th scope="row">Linux 内核</th><td>进程调度、内存管理、文件和网络等系统调用</td><td>不替你打包应用依赖</td></tr></tbody></table></div><div class="citations">依据：<a href="#source-containers">Docker 官方：容器、镜像与虚拟机</a></div><p>假设我们把一个 Python API、它依赖的库和 Debian 的用户空间文件打成镜像。容器启动时，Python 能在自己的文件系统里找到这些材料。但读文件、申请内存、接收网络连接，还要向 Linux 内核发出请求。计算指令由 CPU 执行；内核负责调度和管理资源。文件齐全，和运行所需的内核齐全，是两个不同的问题。</p><div class="citations">依据：<a href="#source-containers">Docker 官方：容器、镜像与虚拟机</a></div><aside class="callout note"><h3>看到 Debian 文件，不等于启动了一个 Debian 内核</h3><p>容器里的 /etc/os-release 可描述镜像的用户空间发行版；进程实际使用哪个内核，要看运行它的 Linux 环境。两个容器可以拥有不同的用户空间文件，同时使用同一个内核。</p></aside><div class="citations">依据：<a href="#source-containers">Docker 官方：容器、镜像与虚拟机</a></div></section><section id="run-flow" class="lesson-section"><div class="section-heading"><span class="section-number">03</span><h2>一次 docker run，到底启动了什么？</h2></div><p class="section-intro">它把镜像中的启动材料变成一个正在运行的隔离进程。按下面这条链看，就不需要把容器想成“另开了一台完整电脑”。</p><figure id="figure-2"><div class="figure-stage"><svg xmlns="http://www.w3.org/2000/svg" width="100%" viewBox="0 0 760 880" role="img" font-family="-apple-system,BlinkMacSystemFont,Segoe UI,PingFang SC,Microsoft YaHei,sans-serif" aria-label="镜像文件经过容器环境准备，变成 Python 进程，进程通过系统调用使用 Linux 内核">
+<title id="fig2-process-title">从镜像文件到正在运行的Python进程</title>
+<desc id="fig2-process-desc">镜像提供只读文件和默认命令，Docker据此准备容器文件系统、隔离视图和可写层，再启动Python进程。进程读取文件和收发网络时通过系统调用请求Linux内核，内核管理CPU、内存、磁盘和网络。镜像不是正在运行的系统，容器启动也不等于另启动一套内核。</desc>
+<defs><marker id="fig2-flow-arrow" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto"><path d="M0 0L10 5L0 10Z" fill="#607d74" /></marker></defs>
+<rect width="760" height="880" rx="18" fill="#f8f5ee" />
+<text x="32" y="55" font-size="30" font-weight="700" fill="#173249">docker run：文件变成运行中的进程。</text>
+<path d="M96 169V708" stroke="#ccd9d2" stroke-width="5" />
+<circle cx="96" cy="152" r="25" fill="#ed8b70" />
+<text x="96" y="163" text-anchor="middle" font-size="28" font-weight="700" fill="#173249">1</text>
+<rect x="154" y="105" width="558" height="118" rx="14" fill="#fff" stroke="#d3d9d3" stroke-width="2" />
+<path d="M181 143H223M181 156H223M181 169H216" stroke="#607d74" stroke-width="5" stroke-linecap="round" />
+<text x="246" y="149" font-size="30" font-weight="700" fill="#173249">镜像：启动材料</text>
+<text x="181" y="193" font-size="26" fill="#526777">Python + 库 + 程序文件 + 启动命令</text>
+<path d="M433 226V257" stroke="#607d74" stroke-width="3" marker-end="url(#fig2-flow-arrow)" />
+<circle cx="96" cy="319" r="25" fill="#b9d7c4" />
+<text x="96" y="330" text-anchor="middle" font-size="28" font-weight="700" fill="#173249">2</text>
+<rect x="154" y="270" width="558" height="118" rx="14" fill="#fff" stroke="#d3d9d3" stroke-width="2" />
+<rect x="181" y="301" width="42" height="29" rx="5" fill="#e4eee5" stroke="#607d74" stroke-width="2" />
+<text x="246" y="314" font-size="30" font-weight="700" fill="#173249">容器：准备运行环境</text>
+<text x="181" y="358" font-size="26" fill="#526777">文件系统 + 可写层 + 隔离视图</text>
+<path d="M433 391V422" stroke="#607d74" stroke-width="3" marker-end="url(#fig2-flow-arrow)" />
+<circle cx="96" cy="484" r="25" fill="#ed8b70" />
+<text x="96" y="495" text-anchor="middle" font-size="28" font-weight="700" fill="#173249">3</text>
+<rect x="154" y="435" width="558" height="118" rx="14" fill="#fff" stroke="#d3d9d3" stroke-width="2" />
+<path d="M189 461L218 478L189 495Z" fill="#ed8b70" />
+<text x="246" y="479" font-size="30" font-weight="700" fill="#173249">进程：Python 真正开始执行</text>
+<text x="181" y="523" font-size="26" fill="#526777">读文件 / 收请求 / 计算 / 返回响应</text>
+<path d="M433 556V606" stroke="#607d74" stroke-width="3" marker-end="url(#fig2-flow-arrow)" />
+<text x="453" y="592" font-size="24" fill="#526777">系统调用</text>
+<circle cx="96" cy="674" r="25" fill="#b9d7c4" />
+<text x="96" y="685" text-anchor="middle" font-size="28" font-weight="700" fill="#173249">4</text>
+<rect x="154" y="619" width="558" height="118" rx="14" fill="#173249" />
+<text x="181" y="663" font-size="30" font-weight="700" fill="#fff">Linux 内核：调度并管理资源</text>
+<text x="181" y="707" font-size="26" fill="#c1d8d0">CPU 调度 · 内存 · 磁盘 · 网络</text>
+<path d="M433 740V772" stroke="#607d74" stroke-width="3" marker-end="url(#fig2-flow-arrow)" />
+<rect x="154" y="785" width="558" height="55" rx="12" fill="#e4eee5" />
+<text x="181" y="821" font-size="26" fill="#173249">硬件在底层；它没有被装进镜像。</text>
+</svg></div><figcaption><span class="figure-credit">Agent 原创流程图。</span> 这是启动与资源使用的简化链路，省略 Docker 的内部组件名称。箭头表示依赖和请求方向，不是每个 CPU 指令都走一次系统调用。</figcaption></figure><div class="citations">依据：<a href="#source-containers">Docker 官方：容器、镜像与虚拟机</a></div><ol class="steps"><li><span class="step-number">1</span><div><h3>镜像先把“要用什么”准备好</h3><p>提供 Python、程序文件、依赖库和启动命令。此时它仍是启动材料，不是运行中的应用。</p></div></li><li><span class="step-number">2</span><div><h3>Docker 准备一个容器环境</h3><p>根据镜像建立文件系统视图、可写层和隔离视图，让这次运行与其他容器分开。</p></div></li><li><span class="step-number">3</span><div><h3>启动命令变成真实进程</h3><p>Python 程序开始执行。它的计算由 CPU 执行，需要文件、内存和网络服务时，通过系统调用使用 Linux 内核。</p></div></li><li><span class="step-number">4</span><div><h3>内核位置跟随运行环境</h3><p>本机 Linux Engine 使用宿主 Linux 内核；Mac Docker Desktop 中的 Linux 容器使用 VM 的 Linux 内核。镜像没有替每个容器启动新内核。</p></div></li></ol><div class="citations">依据：<a href="#source-containers">Docker 官方：容器、镜像与虚拟机</a></div><p>例如，API 收到一个“读取配置”的请求。容器里的 Python 能看到的是该容器的配置文件路径；真正完成文件读取的能力来自内核。换一份镜像可以改变 Python 版本和配置文件，换一个 Linux 运行环境则可能改变它使用的内核。二者影响应用的不同部分。</p><div class="citations">依据：<a href="#source-containers">Docker 官方：容器、镜像与虚拟机</a></div></section><section id="cpu" class="lesson-section"><div class="section-heading"><span class="section-number">04</span><h2>文件与内核都有了，为什么还要匹配 CPU？</h2></div><p class="section-intro">程序文件里最终有机器指令。操作系统类型合适，并不保证这些指令也适合当前 CPU。</p><div class="table-scroll"><table><thead><tr><th scope="col">平台标识</th><th scope="col">通常表示什么</th><th scope="col">运行时要检查什么</th></tr></thead><tbody><tr><th scope="row">linux/amd64</th><td>Linux 用户空间 + x86-64 架构程序</td><td>Linux 内核，以及能原生执行或模拟这些指令的环境</td></tr><tr><th scope="row">linux/arm64</th><td>Linux 用户空间 + ARM64 架构程序</td><td>Linux 内核，以及 ARM64 或相应模拟环境</td></tr></tbody></table></div><div class="citations">依据：<a href="#source-platforms">Docker 官方：多平台镜像</a></div><p>多平台镜像不是“同一份二进制万能通用”。同一个镜像名可以指向多个平台变体；拉取时，Docker 按目标环境选择相应的一份。假设团队同时使用 Apple Silicon Mac 和 x86-64 Linux 服务器，前者通常选择 linux/arm64，后者选择 linux/amd64。两份都实现同一个应用，却可能含不同架构的程序文件。</p><div class="citations">依据：<a href="#source-platforms">Docker 官方：多平台镜像</a></div><aside class="callout note"><h3>模拟可以跨架构，但不等于没有成本</h3><p>通过模拟执行非原生架构，是另一条可选路径；多平台构建还可使用多台原生构建节点或交叉编译。容器本身没有消除 OS 与 CPU 的兼容要求。</p></aside><div class="citations">依据：<a href="#source-platforms">Docker 官方：多平台镜像</a></div></section><section id="try-example" class="lesson-section"><div class="section-heading"><span class="section-number">05</span><h2>用一个小例子，把区别落到眼前</h2></div><p class="section-intro">以下是可自行运行的教学命令，不是本页声称已经执行的结果。需要机器上已有可用 Docker；镜像首次使用可能需要下载。</p><div class="code-label">shell</div><pre><code>docker run --rm python:3.12-slim \
+  python -c &quot;import platform; print(platform.system(), platform.machine())&quot;</code></pre><p>即使在 Mac 上运行，Linux 容器中的 platform.system() 仍应体现 Linux，而不是 macOS：Python 运行在 Docker 的 Linux 环境里。架构字段则随所选镜像和执行环境变化，不能从“我是 Mac 用户”直接推断成一个固定值。这个命令观察的是容器进程的环境，不是宿主桌面系统的名称。</p><div class="citations">依据：<a href="#source-containers">Docker 官方：容器、镜像与虚拟机</a> · <a href="#source-platforms">Docker 官方：多平台镜像</a></div><div class="code-label">shell</div><pre><code>docker run --rm -p 127.0.0.1:8000:8000 python:3.12-slim \
+  python -m http.server 8000</code></pre><p>再从这台电脑的浏览器打开 http://127.0.0.1:8000。请求经过已发布的端口到达容器里的 Python HTTP 服务；Python、库和文件在容器环境中，网络能力仍依赖内核与 Docker 配置的网络路径。这里演示的是 HTTP 服务，不是完整业务 API。按 Ctrl+C 可结束这次前台运行。</p><div class="citations">依据：<a href="#source-ports">Docker 官方：发布容器端口</a></div></section><section id="check" class="lesson-section"><div class="section-heading"><span class="section-number">06</span><h2>合上图，试着自己讲一遍</h2></div><p class="section-intro">先回答，再展开参考答案。能指出“材料在哪里、进程在哪里、内核在哪里”，比背住术语更有用。</p><div class="quiz"><h3>两个 Linux 容器分别用 Debian 和 Alpine 的用户空间文件，它们必须分别启动两个内核吗？</h3><p class="quiz-hint">提示：把图里的应用材料与最深色的内核层分开看。</p><details><summary>想一想，再看参考答案</summary><div class="quiz-answer">不需要。它们可以拥有各自的文件、库和隔离视图，同时共用运行环境提供的同一个 Linux 内核。不同的用户空间发行版不等于不同的正在运行的内核。</div></details></div><div class="quiz"><h3>Mac 上运行一个 Linux 容器时，为什么不是直接用 macOS 内核？</h3><p class="quiz-hint">提示：普通 Linux 容器需要什么类型的内核接口？</p><details><summary>想一想，再看参考答案</summary><div class="quiz-answer">普通 Linux 容器需要 Linux 内核环境。Docker Desktop 在 Mac 上管理 Linux VM，容器运行在 VM 内并使用其中的 Linux 内核；macOS 位于这台 VM 的底下。</div></details></div><div class="quiz"><h3>同一个多平台镜像名能在 ARM64 和 x86-64 上使用，说明二者执行的是同一份机器指令吗？</h3><p class="quiz-hint">提示：“同一个名字”和“同一份平台变体”是两回事。</p><details><summary>想一想，再看参考答案</summary><div class="quiz-answer">不能这样推断。镜像名可指向多个平台变体，Docker 根据目标环境选择相应版本；也可能明确使用模拟。平台适配没有被镜像名自动消除。</div></details></div><div class="quiz"><h3>如果 Python 版本没变，但 Linux 运行环境换了，哪个层面可能发生变化？</h3><details><summary>想一想，再看参考答案</summary><div class="quiz-answer">镜像中的 Python 和依赖文件可以保持相同，但运行时共用的 Linux 内核可能变化。排查问题时，应同时看应用文件环境、实际内核和目标 CPU 架构，不能只检查镜像名称。</div></details></div></section><section class="source-section" id="sources"><h2>材料与来源</h2><ol class="sources"><li id="source-containers"><span class="source-number">01</span><div><a href="https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/" target="_blank" rel="noopener noreferrer">Docker 官方：容器、镜像与虚拟机 ↗</a><p>核验容器是隔离进程、镜像提供文件，以及 Linux 内核与 Mac 上 VM 的关系。</p></div></li><li id="source-platforms"><span class="source-number">02</span><div><a href="https://docs.docker.com/build/building/multi-platform/" target="_blank" rel="noopener noreferrer">Docker 官方：多平台镜像 ↗</a><p>核验 OS/CPU 架构匹配、镜像变体选择与模拟执行的边界。</p></div></li><li id="source-ports"><span class="source-number">03</span><div><a href="https://docs.docker.com/engine/network/port-publishing/" target="_blank" rel="noopener noreferrer">Docker 官方：发布容器端口 ↗</a><p>核验宿主端口与容器端口映射。</p></div></li><li id="source-desktop-linux"><span class="source-number">04</span><div><a href="https://docs.docker.com/desktop/setup/install/linux/" target="_blank" rel="noopener noreferrer">Docker 官方：Docker Desktop for Linux ↗</a><p>补充边界：Linux 上的 Docker Desktop 也使用 VM，不要与本机 Engine 混淆。</p></div></li></ol></section></main></div>
+<footer>碎片成课 · 留下作者的思路，也练习用自己的话解释。</footer>
+</div>
+</body>
+</html>
